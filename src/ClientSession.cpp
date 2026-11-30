@@ -7,7 +7,6 @@
 #include "ClientSocket.hpp"
 #include "CGICall.hpp"
 #include "HTTPRequest.hpp"
-#include "HTTPResponse.hpp"
 #include <ctime>
 #include <string>
 #include <iostream>
@@ -19,7 +18,6 @@ ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& web
 	_socket(epoll, *this, lsock),
 	_cgiCall(0),
 	_request(0),
-	_response(0),
 	_recvBuffer(),
 	_sendBuffer(),
 	_sendOffset(0),
@@ -34,8 +32,6 @@ ClientSession::~ClientSession()
 	_webServer.removeClient();
 	if (_request)
 		delete _request;
-	if (_response)
-		delete _response;
 }
 
 int	ClientSession::getFd() const
@@ -59,6 +55,8 @@ int	ClientSession::getFd() const
 // 6. once body is read fully, construct response (or do CGI call)
 void	ClientSession::_handleEpollin()
 {
+	_recvBuffer.append(_socket.recv());
+
 	// For now, logic is not implemented, just recv until \r\n\r\n
 	try
 	{
@@ -123,4 +121,20 @@ void	ClientSession::checkTimers(std::time_t now)
 {
 	// WIP
 	(void)now;
+}
+
+// WIP
+void	ClientSession::processRequest()
+{
+	// Check if method is handled by server
+	if (find(_serverConfig.serverMethods.begin(), _serverConfig.serverMethods.end(), _request->getMethod()) == _serverConfig.serverMethods.end())
+	{
+		// Generate invalid method response and swap state
+		// (this should be a function)
+		_sendBuffer = _produceResponse(_request->getProtocol(), 501, ...); // Function _produceResponse to be written
+		_socket.setSend();
+	}
+	// Check everything else :)
+	if (0 == 0)
+		;
 }

@@ -1,4 +1,123 @@
-Request parsing thoughts:
+## TO-DO
+
+Some of this stuff might have started being worked on on other branches.
+
+This stuff is more or less ordered chronologically, in order of logic flow.
+
+#### Find better name for IOChannel
+
+#### Fix style differences
+
+In ways to indent class descriptions, empty functions, initializer lists, private functions/attribute names.
+
+#### Handle recv 0 return
+
+Haven't decided how yet.
+
+#### Response constructor parameters and logic need to be changed
+
+Responses don't construct from a Request. They should not hold the Request processing logic.
+
+Responses *can* and maybe should take a Request so as to extract some information from them (like protocol version), but whoever constructs a Response should give it the status code (the Response class can hold its own data structure to match codes with strings like "Not Found"), the headers (in what format remains to be determined), and possibly the body (the format can also be determined).
+
+We can give the Response constructor the location of the error file it should use for a body, and delegate the responsibility of opening the file to it. For errors that do not have any file, the string can be empty, and the constructor can just omit a body.
+
+A Response should have a "toString" function that fills the sendBuffer. This function just generates the full response in string format.
+
+A Response should add its own `Content-Type` header depending on the file it served, which is why it is interesting to send it the file path directly. It can infer the content type based on the file extension. It should hold its own data structure to match extensions with content type, just like for status codes. For unrecognized extensions, fall back to `application/octet-stream`.
+
+Note: After further thoughts, it's a bad idea to delegate the responsibility of opening a file to the Response constructor. Let it take a simple string for its body, and let whoever calls that constructor open the file themselves and store it in a string. We still want the Response constructor to add its own headers (like content-type and content-length) whenever possible, so we can send it the type of data (or, the file extension) of the file we just opened for it to decide which content-type it is. This copying of strings will not be very optimal for very large files -> we should just not handle files that are too large and make sure any memory problems are caught and handled gracefully.
+
+#### Response constructor with string needs to be added
+
+Specifically for CGI, since CGI scripts will return a byte stream. Just send that stream to the Response constructor and let it throw on a bad format (it should not decide to construct an error by itself without notifying the caller, the caller needs to fetch the potential error file from config which the Response object has no business owning or accessing).
+
+#### Request reading should check size limit for BOTH request line AND header fields
+
+Check how long the first line is, before the first \r\n. If it is too large, error 414.
+
+Then check the rest of the message, before the first \r\n\r\n. If it is too large, error 431.
+
+A failure causes:
+
+- A switch to SENDING_RESPONSE
+- The construction of a 414/431 response with `Connection: close`, with its string format in sendBuffer
+- Note that the error might have a page defined by the website, this always needs to be fetched (should be handled by Response constructor)
+- Register EPOLLOUT
+- Set the "close on completion" flag
+
+#### Request should build once \r\n\r\n is detected, decide whether we have a body
+
+Request building at this point catches syntax errors and body size mistakes. Errors it can catch:
+
+- Any syntax error on request line (bad method token, bad target token, bad protocol token, bad separation between each token)
+- Any syntax error on header lines (bad header name token, bad header value token, bad separation between them)
+- Any header line too long
+- Any syntax error on `Content-Length` value (like `-1` or `abcd`, note that `0` is valid)
+- Any syntax error on `Content-Type` value (should be type/subtype, there are rules, and there can be `;` and parameters like `charset=utf-8` - how we parse this is specified in RFC 9110 but ultimately up to us)
+
+Note: `Content-Type` with no length or chunked is valid (there is no body). `Content-Length` or chunked with no type is also valid (there is a body with undefined type). `0` length value is valid (no body). Both length and chunked is invalid.
+
+Note: Duplicate headers is annoying. Some like `Content-Type` and `Content-Length` should be rejected, but some others like `Accept` are allowed under HTTP specifications to come in several lines. The clean way to handle this would be to keep a list of which headers have comma separated lists and therefore should allow multiple lines (except `Cookie`). How we actually handle this remains to be determined.
+
+#### Request should have a _body attribute
+
+Doesn't have one currently but requests have bodies, need to store it somewhere.
+
+#### Request should have a way to read chunked encoding or just append body with Content-Length
+
+Other branch has done this so skipping theorizing how to do it.
+
+#### Request processing happens right after request is complete
+
+This is a function that does not return anything but switches state and registers Response (if needed) by itself.
+
+More errors are caught:
+
+- Method not handled
+- Method not allowed
+- Protocol not handled
+- 1.1 but no `Host` header
+- Not found
+- No perms (if CGI, has to have execute)
+
+Errors cause a state switch and a Response build.
+
+Target needs to be resolved according to website location config. It is here that we decide whether we're calling CGI or not. (2 different function calls)
+
+#### Static resource
+
+More errors are caught:
+
+- ...?
+
+This function necessarily returns a Response and the state necessarily switches.
+
+#### Dynamic resource (CGI)
+
+More errors are caught:
+
+- ...?
+
+This function does a lot: pipe, fork, dup2, execve, env building. State switches and CGICall is constructed
+
+#### CGICall object construction
+
+Needs to hold pipe fd's, child pid, send and recv buffers.
+
+And more...
+
+#### EPOLLRDHUP should not close socket
+
+It could be a valid "I'm done sending" by the client and IF we have a full request, we should serve it first. `EPOLLRDHUP` just notifies us that the connection should be close afterwards, not keep-alive.
+
+Since these are bitmasks, we should probably FIRST handle `EPOLLERR EPOLLHUP` in which case we just close, SECOND handle `EPOLLIN EPOLLOUT`, and LAST handle `EPOLLRDHUP` in which case we will close the moment we are done serving all requests still in buffer or processing.
+
+#### After a response is fully sent, we should not blindly go back to reading request state
+
+Because the buffer might hold an entire request (or several), and we shouldn't be waiting for something while we have a request sitting in buffer.
+
+## Request parsing thoughts
 
 #### Why ReceiveStatus and ReceiveResult?
 

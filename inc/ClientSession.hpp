@@ -10,7 +10,6 @@
 #include "ClientSocket.hpp"
 #include "CGICall.hpp"
 #include "HTTPRequest.hpp"
-#include "HTTPResponse.hpp"
 #include <ctime>
 #include <stdint.h>
 
@@ -58,6 +57,9 @@ class ClientSession : public IOChannel
 	virtual void	handleEvent(uint32_t events);
 	virtual void	checkTimers(std::time_t now);
 
+	// Request processing
+	void	processRequest();
+
 	private:
 
 	void	_handleEpollin();
@@ -67,12 +69,12 @@ class ClientSession : public IOChannel
 	ClientSocket		_socket;
 	CGICall*			_cgiCall;
 	HTTPRequest*		_request;
-	HTTPResponse*		_response;
 	std::string			_recvBuffer;
 	std::string			_sendBuffer;
 	size_t				_sendOffset;
 	ClientSessionState	_state;
 	std::time_t			_lastActivity;
+	bool				_keepAlive;
 };
 
 #endif /* CLIENTSESSION_HPP */

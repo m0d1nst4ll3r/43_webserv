@@ -47,15 +47,14 @@ size_t	ClientSocket::send(const char* buf, size_t size)
 // If recv() does not read at least one byte, throw to indicate failure (the connection should be closed)
 std::string	ClientSocket::recv()
 {
-	const size_t	bufsize = 16383; // 16 kiB
-	char			buf[bufsize + 1];
+	const size_t	bufsize = 16384; // 16 kiB
+	char			buf[bufsize];
 	ssize_t			ret;
 
 	ret = ::recv(_sockfd.fd, buf, bufsize, 0);
 	if (ret < 1)
 		throw std::runtime_error("recv failed: " + std::string(std::strerror(errno)));
-	buf[ret] = 0;
-	return std::string(buf);
+	return std::string(buf, ret);
 }
 
 // Change epoll events to reflect READING mode

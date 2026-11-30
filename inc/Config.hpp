@@ -39,6 +39,8 @@ class Config
         
 		Config ();
 		~Config();
+		Config(const Config& toCopy);
+		Config& operator=(const Config& op);
 
 		std::vector<ListenAddress> listens;
 		std::string serverName;

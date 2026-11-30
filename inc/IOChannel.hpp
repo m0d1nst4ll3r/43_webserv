@@ -16,7 +16,6 @@ class IOChannel
 {
 	public:
 
-	IOChannel(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll);
 	virtual ~IOChannel();
 
 	virtual void	handleEvent(uint32_t events) = 0;
@@ -25,10 +24,18 @@ class IOChannel
 
 	protected:
 
+	IOChannel(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll);
+
 	const ServerConfig&	_serverConfig;
 	const Config&		_websiteConfig;
 	EpollInstance&		_epoll;
 	bool				_pendingDelete;
+
+	private :
+
+	// IOChannel objects cannot be copied
+	IOChannel(const IOChannel&);
+	IOChannel& operator=(const IOChannel&);
 };
 
 #endif /* IOCHANNEL_HPP */

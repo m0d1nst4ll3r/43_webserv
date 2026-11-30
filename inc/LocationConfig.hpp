@@ -22,6 +22,8 @@ class LocationConfig
 		
 		LocationConfig();
 		~LocationConfig();
+		LocationConfig(const LocationConfig& toCopy);
+		LocationConfig& operator=(const LocationConfig& op);
 
 		std::string path;
 		std::vector<std::string> allowedMethods;

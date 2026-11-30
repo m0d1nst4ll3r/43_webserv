@@ -24,6 +24,9 @@ class ConfigParser
 		static std::vector<Config> parse(const std::string& filename);
 
 	private:
+
+		// Non-instantiable class
+		ConfigParser();
 	
 		static void push_location_path(LocationConfig& location, const std::string& line);
 		static void push_allowed_methods(LocationConfig& location, const std::string& line);

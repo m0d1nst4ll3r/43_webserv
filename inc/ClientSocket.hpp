@@ -39,6 +39,10 @@ class ClientSocket
 
 	private:
 
+	// ClientSocket objects cannot be copied
+	ClientSocket(const ClientSocket&);
+	ClientSocket& operator=(const ClientSocket&);
+
 	EpollInstance*			_epoll;
 	ClientSession&			_clientSession;
 	struct sockaddr_storage	_clientAddr; // Address of socket peer

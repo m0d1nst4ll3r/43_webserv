@@ -37,6 +37,10 @@ class EpollInstance
 
 	private:
 
+	// EpollInstance objects cannot be copied
+	EpollInstance(const EpollInstance&);
+	EpollInstance& operator=(const EpollInstance&);
+
 	std::vector<struct epoll_event>	_events;
 	FileDescriptor					_epollfd;
 };

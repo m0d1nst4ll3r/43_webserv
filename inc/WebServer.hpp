@@ -33,6 +33,10 @@ class WebServer
 
 	private:
 
+	// WebServer object cannot be copied
+	WebServer(const WebServer&);
+	WebServer& operator=(const WebServer&);
+
 	const ServerConfig				_serverConfig;
 	const std::vector<Config>		_websiteConfigs;
 	EpollInstance					_epoll;
