@@ -4,11 +4,33 @@ Some of this stuff might have started being worked on on other branches.
 
 This stuff is more or less ordered chronologically, in order of logic flow.
 
+#### produceResponse function
+
+This function basically replaces the Response class because we don't really need one.
+
+It should take in basic stuff to create any response, and create it. A response has:
+
+- A protocol string (gotten from request protocol), or the highest version I support in case of bad protocol (gotten from ServerConfig)
+- An int code, ServerConfig can have its int-string map
+- A string for the file where the body came from, to know content-type (along with ServerConfig), or an empty string if none
+- Any additional headers in a string-string map
+- The full body (this function will not attempt to open a file, it needs a ready-made body)
+
+Content length is calculated automatically. This function should not attempt to parse anything, it trusts its input.
+
+#### Error producing functions
+
+produceResponse is a bit involved: you have to create a map. Also, which headers you have will depend on the error. E.g forbidden method error needs an `Allow: (methods)`. Therefore, there should be a "_startResponse403" function.
+
 #### Find better name for IOChannel
 
 #### Fix style differences
 
 In ways to indent class descriptions, empty functions, initializer lists, private functions/attribute names.
+
+Fix Util header file which maybe should have a namespace.
+
+Fix ConfigParser class which maybe should be a namespace?
 
 #### Handle recv 0 return
 

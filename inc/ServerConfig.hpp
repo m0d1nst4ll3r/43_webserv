@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <map>
 
 struct ServerConfig
 {
@@ -19,8 +20,11 @@ struct ServerConfig
 	unsigned long	requestBodyMaxLength;	// Max length for request body
 	unsigned long	headerLineMaxLength;	// Max length for a single header line
 	unsigned long	CGIResponseMaxLength;	// Max length for CGI response
-	std::vector<std::string>	serverProtocols;// What protocols the server accepts
-	std::vector<std::string>	serverMethods;	// What methods the server accepts
+	std::vector<std::string>			serverProtocols;// What protocols the server accepts
+	std::vector<std::string>			serverMethods;	// What methods the server accepts
+	std::map<int, std::string>			codeStrings;	// 200 -> "OK", etc...
+	std::map<std::string, std::string>	contentTypes;	// "txt" -> "text/plain", etc...
+	std::string							defaultType;	// For non-recognized extensions
 
 	ServerConfig()
 	:	keepAliveTime(10),
@@ -34,13 +38,85 @@ struct ServerConfig
 		requestBodyDfltLength(10000000),
 		requestBodyMaxLength(50000000),
 		headerLineMaxLength(8000),
-		CGIResponseMaxLength(64000000)
+		CGIResponseMaxLength(64000000),
+		defaultType("application/octet-stream")
 	{
 		serverProtocols.push_back("HTTP/1.1");
 		serverProtocols.push_back("HTTP/1.0");
 		serverMethods.push_back("GET");
 		serverMethods.push_back("POST");
 		serverMethods.push_back("DELETE");
+		codeStrings[100] = "Continue";
+		codeStrings[101] = "Switching Protocols";
+		codeStrings[103] = "Early Hints";
+		codeStrings[200] = "OK";
+		codeStrings[201] = "Created";
+		codeStrings[202] = "Accepted";
+		codeStrings[203] = "Non-Authoritative Information";
+		codeStrings[204] = "No Content";
+		codeStrings[205] = "Reset Content";
+		codeStrings[206] = "Partial Content";
+		codeStrings[207] = "Multi-Status";
+		codeStrings[208] = "Already Reported";
+		codeStrings[226] = "IM Used";
+		codeStrings[300] = "Multiple Choices";
+		codeStrings[301] = "Moved Permanently";
+		codeStrings[302] = "Found";
+		codeStrings[303] = "See Other";
+		codeStrings[304] = "Not Modified";
+		codeStrings[307] = "Temporary Redirect";
+		codeStrings[308] = "Permanent Redirect";
+		codeStrings[400] = "Bad Request";
+		codeStrings[401] = "Unauthorized";
+		codeStrings[402] = "Payment Required";
+		codeStrings[403] = "Forbidden";
+		codeStrings[404] = "Not Found";
+		codeStrings[405] = "Method Not Allowed";
+		codeStrings[406] = "Not Acceptable";
+		codeStrings[407] = "Proxy Authentication Required";
+		codeStrings[408] = "Request Timeout";
+		codeStrings[409] = "Conflict";
+		codeStrings[410] = "Gone";
+		codeStrings[411] = "Length Required";
+		codeStrings[412] = "Precondition Failed";
+		codeStrings[413] = "Content Too Large";
+		codeStrings[414] = "URI Too Long";
+		codeStrings[415] = "Unsupported Media Type";
+		codeStrings[416] = "Range Not Satisfiable";
+		codeStrings[417] = "Expectation Failed";
+		codeStrings[418] = "I'm a teapot";
+		codeStrings[421] = "Misdirected Request";
+		codeStrings[422] = "Unprocessable Content";
+		codeStrings[423] = "Locked";
+		codeStrings[424] = "Failed Dependency";
+		codeStrings[425] = "Too Early";
+		codeStrings[426] = "Upgrade Required";
+		codeStrings[428] = "Precondition Required";
+		codeStrings[429] = "Too Many Requests";
+		codeStrings[431] = "Request Header Fields Too Large";
+		codeStrings[451] = "Unavailable For Legal Reasons";
+		codeStrings[500] = "Internal Server Error";
+		codeStrings[501] = "Not Implemented";
+		codeStrings[502] = "Bad Gateway";
+		codeStrings[503] = "Service Unavailable";
+		codeStrings[504] = "Gateway Timeout";
+		codeStrings[505] = "HTTP Version Not Supported";
+		codeStrings[506] = "Variant Also Negotiates";
+		codeStrings[507] = "Insufficient Storage";
+		codeStrings[508] = "Loop Detected";
+		codeStrings[510] = "Not Extended";
+		codeStrings[511] = "Network Authentication Required";
+		contentTypes["html"] = "text/html";
+		contentTypes["htm"] = "text/html";
+		contentTypes["css"] = "text/css";
+		contentTypes["js"] = "text/javascript";
+		contentTypes["txt"] = "text/plain";
+		contentTypes["json"] = "application/json";
+		contentTypes["png"] = "image/png";
+		contentTypes["jpg"] = "image/jpeg";
+		contentTypes["jpeg"] = "image/jpeg";
+		contentTypes["gif"] = "image/gif";
+		contentTypes["pdf"] = "application/pdf";
 	}
 };
 

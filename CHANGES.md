@@ -1,6 +1,7 @@
 ## ServerConfig
 
 - Removed legalProtocols and legalMethods (only check syntax)
+- Added codeStrings, contentTypes and defaultType
 
 ## IOChannel
 
@@ -13,6 +14,9 @@
 - Added keepAlive attribute: needed to track whether connection should close after all requests are processed.
 - handleEpollin: started cleaning up function
 - Removed HTTPResponse pointer (responses are directly written into sendBuffer)
+- Wrote _produceResponse private function (used for all responses)
+- Wrote _getContentType private helper (used in _produceResponse)
+- Started writing _startResponse501 private function
 
 ## HTTPRequest
 
@@ -20,6 +24,11 @@
 - Added _body
 - Added copy methods
 - Added getters and overload[] to access headers map
+
+## Utils
+
+- Removed 42 header
+- Added toString utility template function (used in at least _startResponse in ClientSession)
 
 ## ClientSocket
 

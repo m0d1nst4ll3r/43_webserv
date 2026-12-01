@@ -12,6 +12,7 @@
 #include "HTTPRequest.hpp"
 #include <ctime>
 #include <stdint.h>
+#include <map>
 
 class ClientSocket;
 
@@ -62,8 +63,11 @@ class ClientSession : public IOChannel
 
 	private:
 
-	void	_handleEpollin();
-	void	_handleEpollout();
+	void		_handleEpollin();
+	void		_handleEpollout();
+	void		_startResponse501();
+	std::string	_getContentType(const std::string& file);
+	std::string	_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body);
 
 	WebServer&			_webServer;
 	ClientSocket		_socket;
