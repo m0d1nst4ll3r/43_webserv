@@ -4,19 +4,9 @@ Some of this stuff might have started being worked on on other branches.
 
 This stuff is more or less ordered chronologically, in order of logic flow.
 
-#### produceResponse function
+#### Inspect deletion logic in webserv loop
 
-This function basically replaces the Response class because we don't really need one.
-
-It should take in basic stuff to create any response, and create it. A response has:
-
-- A protocol string (gotten from request protocol), or the highest version I support in case of bad protocol (gotten from ServerConfig)
-- An int code, ServerConfig can have its int-string map
-- A string for the file where the body came from, to know content-type (along with ServerConfig), or an empty string if none
-- Any additional headers in a string-string map
-- The full body (this function will not attempt to open a file, it needs a ready-made body)
-
-Content length is calculated automatically. This function should not attempt to parse anything, it trusts its input.
+Might have a logic error that skips some objects.
 
 #### Error producing functions
 
