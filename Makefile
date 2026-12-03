@@ -6,6 +6,7 @@ CFILES		= main.cpp \
 			  EpollInstance.cpp \
 			  FileDescriptor.cpp \
 			  HTTPRequest.cpp \
+			  HTTPRequestParser.cpp \
 			  HTTPResponse.cpp \
 			  IOChannel.cpp \
 			  ListenSocket.cpp \

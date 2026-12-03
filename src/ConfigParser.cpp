@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigParser.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: leo <leo@student.42.fr>                    +#+  +:+       +#+        */
+/*   By: ltourbe <ltourbe@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/23 16:46:25 by ltourbe           #+#    #+#             */
-/*   Updated: 2026/11/02 19:45:38 by leo              ###   ########.fr       */
+/*   Updated: 2026/12/03 16:50:57 by ltourbe          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -241,7 +241,7 @@ void push_listen(Config& config, const std::string& line)
 	config.listens.push_back(listen);
 }
 
-std::vector<Config> ConfigParser::parse(const std::string& filename)
+std::vector<Config> ConfigParser::parse(const std::string& filename, const ServerConfig& serverConfig)
 {
 	std::ifstream file(filename.c_str());
 	
@@ -328,7 +328,7 @@ std::vector<Config> ConfigParser::parse(const std::string& filename)
 			if (isDirective(clean_line, "allowed_methods"))
 			{
 				checkDuplicate(locationDirectives, "allowed_methods");
-				push_allowed_methods(location_config, clean_line);
+				push_allowed_methods(location_config, clean_line, serverConfig);
 			}
 			else if (isDirective(clean_line, "autoindex"))
 			{

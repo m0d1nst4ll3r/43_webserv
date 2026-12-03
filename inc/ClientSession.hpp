@@ -12,6 +12,7 @@
 #include "HTTPRequest.hpp"
 #include "HTTPResponse.hpp"
 #include <ctime>
+#include <deque>
 #include <stdint.h>
 
 class ClientSocket;
@@ -58,6 +59,7 @@ class ClientSession : public IOChannel
 
 	// Getter
 	int getFd() const;
+	bool popParsedRequest(HTTPRequest& request);
 
 	// IOChannel interface
 	virtual void	handleEvent(uint32_t events);
@@ -68,13 +70,19 @@ class ClientSession : public IOChannel
 	void	_handleEpollin();
 	void	_handleEpollout();
 	void	_startErrorResponse(int code, std::string reason, std::string body);
-	void	_startResponse200();
-	void	_handleChunkedBody();
-	void	_parseChunkedBuffer();
+	void	_processBufferedRequests();
+	bool	_processRequestHeaders();
+	bool	_processRequestBody();
+	bool	_processChunkSize();
+	bool	_processChunkData();
+	bool	_processChunkCRLF();
+	bool	_processChunkTrailers();
+	void	_queueCompletedRequest();
+	void	_compactRecvBuffer();
+	bool	_check_size_recv(std::size_t separator);
 
 
-	std::string	_bodyBuffer;
-	std::string	_chunkBuffer;
+
 	std::size_t	_currentChunkSize;
 	std::size_t	_currentChunkRead;
 
@@ -84,6 +92,8 @@ class ClientSession : public IOChannel
 	HTTPRequest*		_request;
 	HTTPResponse*		_response;
 	std::string			_recvBuffer;
+	std::size_t			_recvOffset;
+	std::deque<HTTPRequest>	_parsedRequests;
 	std::string			_sendBuffer;
 	size_t				_sendOffset;
 	ClientSessionState	_state;
