@@ -1,6 +1,8 @@
 #ifndef HTTPREQUEST_HPP
 #define HTTPREQUEST_HPP
 
+#include "Config.hpp"
+#include "LocationConfig.hpp"
 #include <string>
 #include <map>
 
@@ -30,17 +32,29 @@ class HTTPRequest
 
 	std::string	getMethod() const;
 	std::string	getTarget() const;
+	std::string	getQuery() const;
 	std::string	getProtocol() const;
 	std::string	getBody() const;
 	std::string	operator[](const std::string& key) const;
 
+	const LocationConfig*	getConfig() const;
+
+	void	resolveLocation(const Config& config);
+
 	private:
+
+	bool	_checkPercent(const std::string& s);
+	bool	_decodePercent(std::string& s);
+	void	_normalizePath(std::string& path);
+	bool	_decodeTargetPath(const std::string& path, std::string& target, std::string& query);
 
 	std::string							_method;
 	std::string							_target;
+	std::string							_query;
 	std::string							_protocol;
 	std::map<std::string, std::string>	_headers;
 	std::string							_body;
+	const LocationConfig*				_config;
 };
 
 #endif /* HTTPREQUEST_HPP */

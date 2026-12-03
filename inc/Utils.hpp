@@ -11,5 +11,6 @@ void	checkDuplicate(std::set<std::string>& directives, const std::string& name);
 void	validate_server_config(const Config& config);
 void	validate_location_config(const LocationConfig& location);
 template<typename T>std::string	toString(const T& var) {std::stringstream ss; ss << var; return ss.str();}
+unsigned char	htod(unsigned char c);
 
 #endif

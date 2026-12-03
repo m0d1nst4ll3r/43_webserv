@@ -4,13 +4,72 @@ Some of this stuff might have started being worked on on other branches.
 
 This stuff is more or less ordered chronologically, in order of logic flow.
 
-#### Inspect deletion logic in webserv loop
+#### Make a readFile function
 
-Might have a logic error that skips some objects.
+This one is at least useful for error page reading, in response returning, but we should also make one for GET, meaning it will also need to tell us why the file can't be opened.
+
+For errors, we don't really care - just open if we can, don't care if we can't.
+
+For GET, the reason why we couldn't open the file will determine what kind of error we will return. E.g perms -> 403, no such file -> 404, is folder -> 403 (unless we have autoindex), and I think that's it.
+
+#### Port all Request parsing code from other branch to current structure
+
+The idea is to make a RequestParser namespace or class with a function that takes something as input and returns a fully constructed Request (or throws).
+
+#### Write 4 startResponse functions for error, CGI, GET, and POST/DELETE
+
+See next section.
 
 #### Error producing functions
 
 produceResponse is a bit involved: you have to create a map. Also, which headers you have will depend on the error. E.g forbidden method error needs an `Allow: (methods)`. Therefore, there should be a "_startResponse403" function.
+
+However, other than the headers, all errors produce kinda the same response. The only thing that will change will be the potential error file we fetch (but not HOW we fetch it, it's just a difference of the code used in fetching), and the headers.
+
+Listing potential errors we have to handle (we do not count 3XX redirect and 2XX here):
+
+- 400 Connection: close
+- 403 Nothing
+- 404 Nothing
+- 405 Allow: (methods)
+- 408 Connection: close
+- 409 Nothing
+- 413 Connection: close
+- 414 Conneciton: close
+- 417 Nothing
+- 429 Retry-After: (seconds)
+- 431 Connection: close
+- 500 Nothing
+- 501 Nothing
+- 502 Nothing
+- 504 Nothing
+- 505 Nothing
+
+I therefore think there should not be 20 different "_startResponseN" functions but one that switches based on error code.
+
+For the errors that force a Connection: close, should this startResponse function also set the closeAfterResponse flag to true? My feeling is that it should add its own `Connection: close` BASED ON the flag, rather than setting it itself. The responsibility for the flag should be on the caller, imo.
+
+Do note that when it comes to a startResponse global function though, used for non-errors, not much changes again. Instead of going to find an error page, the body might be produced by a GET.
+
+Another response case: CGI. This case is kinda completely different. It should probably still use produceResponse, but it's pretty different still.
+
+The way we'll work with CGI is that the Response will come directly from the output stream of the script.
+
+The way it's supposed to give it to us is this: header section, then body section. If header section has a status header, that's what we're supposed to use for the status code. We have to check the syntax of whatever the script sends back, including stuff like whether content-type is in there which is mandatory in case there is a body. Potentially it even has a location header which means we have to serve some file at the specified location. I think this pretty much makes it into a GET response and we should probably handle it the same way. If the location has an http formatted URI though, we have to redirect with 302.
+
+The end of a CGI has to go through produceResponse for sure. It also has to setSend on the socket for sure, and has to switch states. So really, it does everything a normal response does. It'll just use a blank string for "file".
+
+However, a CGI script might return a 4XX code. In this case, do we fetch error pages from config? What if it has its own body?
+
+Apparently the best way is that if the CGI script decides to return like 403, even with no body, I shouldn't try to fetch an error page.
+
+If I summarize this, some actions for starting a response are always the same: write something in sendbuffer, change state, register epoll. But what to send produceResponse differs. The protocol will always be the same, the error is given as a code (for CGI, we can simply convert code to int and discard the description, and rebuild it ourselves), the file will either be blank for CGI/POST/DELETE (successful anyway) or be whatever was fetched for GET, or whatever file we fetched for an error. The headers are constructed differently, firstly based on error, then based on what the CGI returned, and finally the body depends on error, CGI, and GET.
+
+For CGI, making one big modulable function seems tough, because of the headers. We'd have to send in a map in the params again, which is what we don't want.
+
+For GET, we have to send the body.
+
+My recommendation after all of this: make a function for errors. Make a function for CGI. Make a function for GET. Make a function for POST/DELETE. That's 4 functions which is honestly reasonable.
 
 #### Find better name for IOChannel
 
@@ -21,6 +80,10 @@ In ways to indent class descriptions, empty functions, initializer lists, privat
 Fix Util header file which maybe should have a namespace.
 
 Fix ConfigParser class which maybe should be a namespace?
+
+ConfigParser.cpp might have no namespace functions (bad).
+
+Check LocationParser.cpp too.
 
 #### Handle recv 0 return
 

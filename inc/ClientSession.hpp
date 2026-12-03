@@ -65,7 +65,9 @@ class ClientSession : public IOChannel
 
 	void		_handleEpollin();
 	void		_handleEpollout();
-	void		_startResponse501();
+	std::string	_getAllowedMethods(const LocationConfig* config);
+	std::string	_getErrorFile(int code);
+	void		_startErrorResponse(int code);
 	std::string	_getContentType(const std::string& file);
 	std::string	_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body);
 
@@ -79,6 +81,7 @@ class ClientSession : public IOChannel
 	ClientSessionState	_state;
 	std::time_t			_lastActivity;
 	bool				_keepAlive;
+	bool				_closeAfterResponse;
 };
 
 #endif /* CLIENTSESSION_HPP */

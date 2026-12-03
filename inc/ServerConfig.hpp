@@ -15,11 +15,12 @@ struct ServerConfig
 	unsigned long	maxConnections;			// How many concurrent connections max
 	unsigned long	maxWebsites;			// How many websites max
 	unsigned long	requestLineMaxLength;	// Max length for request line (first line)
+	unsigned long	headerLineMaxLength;	// Max length for a single header line
 	unsigned long	requestHeaderMaxLength;	// Max length for request headers section
 	unsigned long	requestBodyDfltLength;	// Default request body length
 	unsigned long	requestBodyMaxLength;	// Max length for request body
-	unsigned long	headerLineMaxLength;	// Max length for a single header line
 	unsigned long	CGIResponseMaxLength;	// Max length for CGI response
+	std::string		defaultAllowedMethod;	// In the absence of any location
 	std::vector<std::string>			serverProtocols;// What protocols the server accepts
 	std::vector<std::string>			serverMethods;	// What methods the server accepts
 	std::map<int, std::string>			codeStrings;	// 200 -> "OK", etc...
@@ -39,6 +40,7 @@ struct ServerConfig
 		requestBodyMaxLength(50000000),
 		headerLineMaxLength(8000),
 		CGIResponseMaxLength(64000000),
+		defaultAllowedMethod("GET"),
 		defaultType("application/octet-stream")
 	{
 		serverProtocols.push_back("HTTP/1.1");

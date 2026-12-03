@@ -89,15 +89,15 @@ void	WebServer::run()
 		for (std::vector<IOChannel*>::iterator it = _ioChannels.begin(); gServerRunning && it != _ioChannels.end(); ++it)
 			(*it)->checkTimers(std::time(0));
 		// 4. Execute pending deletions
-		for (std::vector<IOChannel*>::iterator it = _ioChannels.begin(); gServerRunning && it != _ioChannels.end(); ++it)
+		for (std::vector<IOChannel*>::iterator it = _ioChannels.begin(); gServerRunning && it != _ioChannels.end();)
 		{
 			if ((*it)->pendingDelete())
 			{
 				delete *it;
 				it = _ioChannels.erase(it);
-				if (it == _ioChannels.end())
-					break;
 			}
+			else
+				++it;
 		}
 	}
 }

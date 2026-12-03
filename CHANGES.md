@@ -2,6 +2,8 @@
 
 - Removed legalProtocols and legalMethods (only check syntax)
 - Added codeStrings, contentTypes and defaultType
+- Changed ordering of headerLineMaxLength to be more logical
+- Added defaultAllowedMethod
 
 ## IOChannel
 
@@ -12,28 +14,42 @@
 ## ClientSession
 
 - Added keepAlive attribute: needed to track whether connection should close after all requests are processed.
+- Added closeAfterResponse attribute: decides whether the connection will close right after the next response. Set when receiving or sending a `Connection: close`, or set for `HTTP/1.0` if no `Connection: keep-alive`.
 - handleEpollin: started cleaning up function
 - Removed HTTPResponse pointer (responses are directly written into sendBuffer)
 - Wrote _produceResponse private function (used for all responses)
 - Wrote _getContentType private helper (used in _produceResponse)
-- Started writing _startResponse501 private function
+- Wrote _getAllowedMethods used in error 405
+- Started writing _startErrorResponse private function
 
 ## HTTPRequest
 
 - Renamed _path to _target
+- Added _query (path will be split)
 - Added _body
 - Added copy methods
+- Added _config
 - Added getters and overload[] to access headers map
+- Wrote _decodeTargetPath, _normalizePath, _checkPercent, _decodePercent private functions to split a URI into target/query, decode percent encoding, and normalize the path. Will eventually move to RequestParser.
+- Wrote resolveLocation function to fetch the request's LocationConfig used in request processing and error 405
+
+## WebServer
+
+- Fixed logical error in deletion loop
 
 ## Utils
 
-- Removed 42 header
 - Added toString utility template function (used in at least _startResponse in ClientSession)
+- Added htod function (hex to dec)
 
 ## ClientSocket
 
 - Added private copy methods with no definition
 - Fixed recv to handle null bytes
+
+## LocationParser, LocationConfig, Config, ConfigParser, Utils
+
+- Removed 42 header
 
 ## Config, LocationConfig, WebServer
 

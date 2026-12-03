@@ -23,7 +23,9 @@ ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& web
 	_sendBuffer(),
 	_sendOffset(0),
 	_state(READING_REQUEST),
-	_lastActivity(std::time(0))
+	_lastActivity(std::time(0)),
+	_keepAlive(true),
+	_closeAfterResponse(false)
 {
 	_webServer.addNewClient(this);
 }
@@ -129,7 +131,7 @@ void	ClientSession::processRequest()
 {
 	// Check if method is handled by server
 	if (find(_serverConfig.serverMethods.begin(), _serverConfig.serverMethods.end(), _request->getMethod()) == _serverConfig.serverMethods.end())
-		_startResponse501();
+		_startErrorResponse(501);
 	// Check everything else c:
 	else if (0 == 0)
 		;
@@ -137,15 +139,50 @@ void	ClientSession::processRequest()
 		;
 }
 
-// Swaps state, registers EPOLLOUT, produces forbidden response
-void	ClientSession::_startResponse501()
+std::string	ClientSession::_getAllowedMethods(const LocationConfig* config)
+{
+	if (!config)
+		return _serverConfig.defaultAllowedMethod;
+
+	std::string	allowedMethods;
+	for (std::vector<std::string>::const_iterator it = config->allowedMethods.begin(); it != config->allowedMethods.end(); ++it)
+	{
+		if (it != config->allowedMethods.begin())
+			allowedMethods.append(", ");
+		allowedMethods.append(*it);
+	}
+	return allowedMethods;
+}
+
+std::string	ClientSession::_getErrorFile(int code)
+{
+	std::map<int, std::string>::const_iterator	it;
+	it = find(_websiteConfig.errorPages.begin(), _websiteConfig.errorPages.end(), code);
+	if (it != _websiteConfig.errorPages.end())
+		return it->second;
+	return "";
+}
+
+// Swaps state, registers EPOLLOUT, produces error response
+void	ClientSession::_startErrorResponse(int code)
 {
 	std::map<std::string, std::string>	headers;
 	std::string							errorFile;
 	std::string							body;
 
-	// Find error file in config, if any
-	// Read it, if possible
+	// Find error file in config, if any, and read it, if possible
+	errorFile = _getErrorFile(code);
+	if (!errorFile.empty())
+	{
+		if (!readFile(errorFile, body)) // TODO make a readFile func!
+			errorFile.clear();
+	}
+
+	// Add error-specific headers
+	if (code == 405) // Forbidden method, Allow header
+		headers["Allow"] = _getAllowedMethods(_request->getConfig());
+	if (code == 429) // Rate limiting, Retry-After header
+		headers["Retry-After"] = "60"; // TODO (no token bucket logic for now)
 
 	_sendBuffer = _produceResponse(_request->getProtocol(), 501, errorFile, headers, body);
 	_socket.setSend();
@@ -189,6 +226,9 @@ std::string	ClientSession::_produceResponse(const std::string& protocol, int cod
 	// Content-Length
 	if (!body.empty())
 		response.append("Content-Length: " + toString(body.size()) + "\r\n");
+	// Connection
+	if (_closeAfterResponse)
+		response.append("Connection: close\r\n\r\n");
 	// Other
 	for (std::map<std::string, std::string>::const_iterator ssit = headers.begin(); ssit != headers.end(); ++ssit)
 		response.append(ssit->first + ": " + ssit->second + "\r\n");

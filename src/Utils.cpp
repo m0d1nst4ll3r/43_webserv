@@ -1,15 +1,3 @@
-/* ************************************************************************** */
-/*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Utils.cpp                                          :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: ltourbe <ltourbe@student.42.fr>            +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/10/27 16:57:44 by ltourbe           #+#    #+#             */
-/*   Updated: 2026/10/28 19:02:39 by ltourbe          ###   ########.fr       */
-/*                                                                            */
-/* ************************************************************************** */
-
 #include "Utils.hpp"
 #include <stdexcept>
 
@@ -55,4 +43,13 @@ void validate_location_config(const LocationConfig& location)
 
 	if (location.cgiExtension.empty() && !location.cgiExecutable.empty())
 		throw std::runtime_error("Error: cgi_path is set but cgi_extension is missing.");
+}
+
+unsigned char	htod(unsigned char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	return c - 'A' + 10;
 }
