@@ -2,78 +2,135 @@
 
 Some of this stuff might have started being worked on on other branches.
 
-This stuff is more or less ordered chronologically, in order of logic flow.
+#### Request processing logic
 
-#### Make a readFile function
+The request is built. It has its body (or not). Its syntax has been checked.
 
-This one is at least useful for error page reading, in response returning, but we should also make one for GET, meaning it will also need to tell us why the file can't be opened.
+There may still be logical errors not caught by syntax checking. We need to check all errors, match location config, and decide whether the file is static, or a CGI.
 
-For errors, we don't really care - just open if we can, don't care if we can't.
+In order:
 
-For GET, the reason why we couldn't open the file will determine what kind of error we will return. E.g perms -> 403, no such file -> 404, is folder -> 403 (unless we have autoindex), and I think that's it.
+1. Resolve location
+2. Check if server handles the protocol
+3. Check if server handles the method
+4. Check if the method is allowed on the location
+
+5. Resolve based on file extension and location config if the file will be a CGI or not
+
+This is where the logic splits between static path, and dynamic path:
+
+Static:
+
+1. Call either GET, POST, or DELETE processing function. These functions will attempt to read, write, or delete a file, and possibly produce errors, or valid responses.
+
+Dynamic:
+
+1. Verify the state of the file so that if it doesn't exist or there are no perms, we don't go further for no reason.
+2. Create the CGICall object, execute all preparations, fork, then execve.
+3. Execve might fail - in that case, we should have a way to identify the reason why it failed, e.g the file might have changed perms or been deleted in-between the earlier check and the execve, or it might be some reason I can't identify and I'll just return 500.
+
+
+#### CGICall object construction
+
+#### Implement logic to waitpid
+
+#### Implement virtual hosts
+
+#### Write checkTimers functions
+
+For CGICall and ClientSession.
+
+#### Implement concurrent connection limit for one IP
+
+A sensible limit should be 10 or 20.
+
+#### Implement CGI recursion
+
+When implementing CGI, implement a way for a CGI script to restart request processing with an internal redirect. This should re-create the request from scratch with a `GET`, same protocol,  new target with a potential query, and no particular headers or body.
+
+There should be a cgiRecurseLimit of, for example, 10.
+
+#### Decide what happens when using GET, POST, or DELETE on a symlink
+
+Can use `lstat()` to inspect the link itself and refuse to follow links, or can just use `stat()` or `fstat()` and follow the link.
+
+Following the link should be ok for GET. It's more dangerous for POST and DELETE. Especially DELETE, as it leaves a dangling link (links to nothing).
+
+#### Guard against exceptions
+
+Verify where exceptions can happen (e.g any memory exceptions), make sure they are guarded by try/catch blocks at the right level. If the operation happens inside a session, just close the socket. If it happens inside the server loop, gracefully shut down with an error message.
+
+If the error happens inside a session and there is still the possibility to return a 500 response, it might be interesting to try and respond 500. But this isn't a priority.
+
+This should be ok for now, but we have to make sure.
+
+#### Implement rate limit with token bucket
 
 #### Port all Request parsing code from other branch to current structure
 
 The idea is to make a RequestParser namespace or class with a function that takes something as input and returns a fully constructed Request (or throws).
 
-#### Write 4 startResponse functions for error, CGI, GET, and POST/DELETE
+#### Write startResponse functions for error, CGI, GET, and POST/DELETE
 
-See next section.
+See next sections.
 
-#### Error producing functions
+Since the functions are so similar, most were merged into one small function.
 
-produceResponse is a bit involved: you have to create a map. Also, which headers you have will depend on the error. E.g forbidden method error needs an `Allow: (methods)`. Therefore, there should be a "_startResponse403" function.
+This merged function handles everything except a CGI response.
 
-However, other than the headers, all errors produce kinda the same response. The only thing that will change will be the potential error file we fetch (but not HOW we fetch it, it's just a difference of the code used in fetching), and the headers.
+This is because if the response comes from CGI, we shouldn't look up error pages, and the logic would get unnecessarily complicated.
 
-Listing potential errors we have to handle (we do not count 3XX redirect and 2XX here):
+#### Redirect response
 
-- 400 Connection: close
-- 403 Nothing
-- 404 Nothing
-- 405 Allow: (methods)
-- 408 Connection: close
-- 409 Nothing
-- 413 Connection: close
-- 414 Conneciton: close
-- 417 Nothing
-- 429 Retry-After: (seconds)
-- 431 Connection: close
-- 500 Nothing
-- 501 Nothing
-- 502 Nothing
-- 504 Nothing
-- 505 Nothing
+This special response is started at the request processing level. One of the first things we do once we have validated the request is verify location config. If it says redirect, we don't do anything else, we just produce a redirect response.
 
-I therefore think there should not be 20 different "_startResponseN" functions but one that switches based on error code.
+A redirect response has a code defined in the config (not sure how that code is checked during config parse yet) and a string for a new location.
 
-For the errors that force a Connection: close, should this startResponse function also set the closeAfterResponse flag to true? My feeling is that it should add its own `Connection: close` BASED ON the flag, rather than setting it itself. The responsibility for the flag should be on the caller, imo.
+The only added header in this case is `Location: <target>`.
 
-Do note that when it comes to a startResponse global function though, used for non-errors, not much changes again. Instead of going to find an error page, the body might be produced by a GET.
+This function is so similar to `_startErrorResponse` that both functions could be merged, with a `if (code / 100 == 4 || code / 100 == 5)` clause for error codes and `if (code / 100 == 3)` for redirect codes. Accessing `_request->getConfig()->redirectCode` and `redirect` directly inside, assuming that `_request->getConfig()` _has_ to be non-NULL since we got here.
 
-Another response case: CGI. This case is kinda completely different. It should probably still use produceResponse, but it's pretty different still.
+#### CGI response (_startCGIResponse)
 
-The way we'll work with CGI is that the Response will come directly from the output stream of the script.
+There are 4 types of outcomes to a CGI:
 
-The way it's supposed to give it to us is this: header section, then body section. If header section has a status header, that's what we're supposed to use for the status code. We have to check the syntax of whatever the script sends back, including stuff like whether content-type is in there which is mandatory in case there is a body. Potentially it even has a location header which means we have to serve some file at the specified location. I think this pretty much makes it into a GET response and we should probably handle it the same way. If the location has an http formatted URI though, we have to redirect with 302.
+1. Invalid Syntax
 
-The end of a CGI has to go through produceResponse for sure. It also has to setSend on the socket for sure, and has to switch states. So really, it does everything a normal response does. It'll just use a blank string for "file".
+In this case, just return a 502 response. This is the easiest case. This happens because the CGI responded with bad syntax, or illegal header/body combinations.
 
-However, a CGI script might return a 4XX code. In this case, do we fetch error pages from config? What if it has its own body?
+2. HTTP Redirection - Basic
 
-Apparently the best way is that if the CGI script decides to return like 403, even with no body, I shouldn't try to fetch an error page.
+Extremely easy case.
 
-If I summarize this, some actions for starting a response are always the same: write something in sendbuffer, change state, register epoll. But what to send produceResponse differs. The protocol will always be the same, the error is given as a code (for CGI, we can simply convert code to int and discard the description, and rebuild it ourselves), the file will either be blank for CGI/POST/DELETE (successful anyway) or be whatever was fetched for GET, or whatever file we fetched for an error. The headers are constructed differently, firstly based on error, then based on what the CGI returned, and finally the body depends on error, CGI, and GET.
+The CGI returns _only_ a `Location` header with an address that is not local, with _nothing_ else. No body, no `Status`. The server then handles the redirection itself with a `302`.
 
-For CGI, making one big modulable function seems tough, because of the headers. We'd have to send in a map in the params again, which is what we don't want.
+3. CGI Document
 
-For GET, we have to send the body.
+Easy case.
 
-My recommendation after all of this: make a function for errors. Make a function for CGI. Make a function for GET. Make a function for POST/DELETE. That's 4 functions which is honestly reasonable.
+The CGI returns headers and a body. The CGI response is just transmitted as-is, provided it is valid. (see 1.)
+
+If the headers contain `Location`, it has to be an absolute URL (e.g `http://example.com`, or it is an internal redirect), and there _must_ be a `Status` header with a `3xx` code, and a body (or it is a basic Client Redirection, see #2).
+
+The `Status` header tells us what code to return (its value is checked), or in its absence, return `200 OK` (in the absence of `Location`). Any `Content-Length` header should be discarded and reconstructed. Some headers like `Connection` should not be included (a CGI does not tell the server how to handle the connection).
+
+4. Internal redirect
+
+This is the hardest (but still easy if done well) case. The CGI returns a `Location` header (and ONLY that one) with no body and a local address (e.g `/img/cat.png?q=2`).
+
+The request needs to be regenerated from this data and processed once more. It _can_ be another CGI. There is a chain limit (currently 10).
+
+Conclusion:
+
+Response #1 is a simple error response. Response #2 is a simple `302`. Response #3 is whatever the script says, and is the special case where we need a special response production because we don't want to overwrite `Content-Type` or find a status description ourselves.
+
+Response #4 just restarts a request and does not even touch the response part of the code.
+
+Response #3 is the only special case and requires in-depth knowledge of exactly what can be included in a CGI response and how to handle `Content-Type`, `Content-Length`, `Connection`, and other important headers.
 
 #### Find better name for IOChannel
 
-#### Fix style differences
+#### Fix style differences/problems
 
 In ways to indent class descriptions, empty functions, initializer lists, private functions/attribute names.
 
@@ -85,27 +142,11 @@ ConfigParser.cpp might have no namespace functions (bad).
 
 Check LocationParser.cpp too.
 
+We have enums outside of namespaces. Would be good to give them a namespace so as to avoid macro collisions.
+
 #### Handle recv 0 return
 
 Haven't decided how yet.
-
-#### Response constructor parameters and logic need to be changed
-
-Responses don't construct from a Request. They should not hold the Request processing logic.
-
-Responses *can* and maybe should take a Request so as to extract some information from them (like protocol version), but whoever constructs a Response should give it the status code (the Response class can hold its own data structure to match codes with strings like "Not Found"), the headers (in what format remains to be determined), and possibly the body (the format can also be determined).
-
-We can give the Response constructor the location of the error file it should use for a body, and delegate the responsibility of opening the file to it. For errors that do not have any file, the string can be empty, and the constructor can just omit a body.
-
-A Response should have a "toString" function that fills the sendBuffer. This function just generates the full response in string format.
-
-A Response should add its own `Content-Type` header depending on the file it served, which is why it is interesting to send it the file path directly. It can infer the content type based on the file extension. It should hold its own data structure to match extensions with content type, just like for status codes. For unrecognized extensions, fall back to `application/octet-stream`.
-
-Note: After further thoughts, it's a bad idea to delegate the responsibility of opening a file to the Response constructor. Let it take a simple string for its body, and let whoever calls that constructor open the file themselves and store it in a string. We still want the Response constructor to add its own headers (like content-type and content-length) whenever possible, so we can send it the type of data (or, the file extension) of the file we just opened for it to decide which content-type it is. This copying of strings will not be very optimal for very large files -> we should just not handle files that are too large and make sure any memory problems are caught and handled gracefully.
-
-#### Response constructor with string needs to be added
-
-Specifically for CGI, since CGI scripts will return a byte stream. Just send that stream to the Response constructor and let it throw on a bad format (it should not decide to construct an error by itself without notifying the caller, the caller needs to fetch the potential error file from config which the Response object has no business owning or accessing).
 
 #### Request reading should check size limit for BOTH request line AND header fields
 
@@ -142,45 +183,6 @@ Doesn't have one currently but requests have bodies, need to store it somewhere.
 #### Request should have a way to read chunked encoding or just append body with Content-Length
 
 Other branch has done this so skipping theorizing how to do it.
-
-#### Request processing happens right after request is complete
-
-This is a function that does not return anything but switches state and registers Response (if needed) by itself.
-
-More errors are caught:
-
-- Method not handled
-- Method not allowed
-- Protocol not handled
-- 1.1 but no `Host` header
-- Not found
-- No perms (if CGI, has to have execute)
-
-Errors cause a state switch and a Response build.
-
-Target needs to be resolved according to website location config. It is here that we decide whether we're calling CGI or not. (2 different function calls)
-
-#### Static resource
-
-More errors are caught:
-
-- ...?
-
-This function necessarily returns a Response and the state necessarily switches.
-
-#### Dynamic resource (CGI)
-
-More errors are caught:
-
-- ...?
-
-This function does a lot: pipe, fork, dup2, execve, env building. State switches and CGICall is constructed
-
-#### CGICall object construction
-
-Needs to hold pipe fd's, child pid, send and recv buffers.
-
-And more...
 
 #### EPOLLRDHUP should not close socket
 

@@ -3,7 +3,8 @@
 - Removed legalProtocols and legalMethods (only check syntax)
 - Added codeStrings, contentTypes and defaultType
 - Changed ordering of headerLineMaxLength to be more logical
-- Added defaultAllowedMethod
+- Added defaultMethods vector
+- Added fileMaxLength
 
 ## IOChannel
 
@@ -13,14 +14,17 @@
 
 ## ClientSession
 
+- Fixed ClientSessionState enum not to use typedef (useless in C++)
 - Added keepAlive attribute: needed to track whether connection should close after all requests are processed.
 - Added closeAfterResponse attribute: decides whether the connection will close right after the next response. Set when receiving or sending a `Connection: close`, or set for `HTTP/1.0` if no `Connection: keep-alive`.
 - handleEpollin: started cleaning up function
 - Removed HTTPResponse pointer (responses are directly written into sendBuffer)
-- Wrote _produceResponse private function (used for all responses)
-- Wrote _getContentType private helper (used in _produceResponse)
-- Wrote _getAllowedMethods used in error 405
-- Started writing _startErrorResponse private function
+- Added _produceResponse private function (used for all responses)
+- _produceResponse logic updated to sometimes omit `Content-Length` header
+- Added _getContentType private helper (used in _produceResponse)
+- Added _getAllowedMethods used in error 405
+- Added _readFile and _testFile functions with ReadStatus enum
+- Added _startResponse private function that starts all non-CGI responses
 
 ## HTTPRequest
 
@@ -30,8 +34,8 @@
 - Added copy methods
 - Added _config
 - Added getters and overload[] to access headers map
-- Wrote _decodeTargetPath, _normalizePath, _checkPercent, _decodePercent private functions to split a URI into target/query, decode percent encoding, and normalize the path. Will eventually move to RequestParser.
-- Wrote resolveLocation function to fetch the request's LocationConfig used in request processing and error 405
+- Added _decodeTargetPath, _normalizePath, _checkPercent, _decodePercent private functions to split a URI into target/query, decode percent encoding, and normalize the path. Will eventually move to RequestParser.
+- Added resolveLocation function to fetch the request's LocationConfig used in request processing and error 405
 
 ## WebServer
 

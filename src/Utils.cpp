@@ -1,4 +1,5 @@
 #include "Utils.hpp"
+#include <string>
 #include <stdexcept>
 
 void validate_semicolon(const std::string& line, const std::string& name)

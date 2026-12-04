@@ -10,19 +10,30 @@
 #include "ClientSocket.hpp"
 #include "CGICall.hpp"
 #include "HTTPRequest.hpp"
+#include "FileDescriptor.hpp"
 #include <ctime>
 #include <stdint.h>
 #include <map>
 
 class ClientSocket;
 
-typedef enum e_state
+enum ClientSessionState
 {
 	READING_REQUEST,
 	WRITING_CGI,
 	READING_CGI,
 	SENDING_RESPONSE
-} ClientSessionState;
+};
+
+enum ReadStatus
+{
+	SUCCESS,
+	NOEXIST,	// 404
+	NOPERMS,	// 403
+	NOREG,		// 403
+	TOOBIG,		// 500
+	UNKNOWNERR	// 500
+};
 
 // Incomplete class - WIP
 //
@@ -52,24 +63,26 @@ class ClientSession : public IOChannel
 	~ClientSession();
 
 	// Getter
-	int getFd() const;
+	int 			getFd() const;
 
 	// IOChannel interface
 	virtual void	handleEvent(uint32_t events);
 	virtual void	checkTimers(std::time_t now);
 
 	// Request processing
-	void	processRequest();
+	void			processRequest();
 
 	private:
 
-	void		_handleEpollin();
-	void		_handleEpollout();
-	std::string	_getAllowedMethods(const LocationConfig* config);
-	std::string	_getErrorFile(int code);
-	void		_startErrorResponse(int code);
-	std::string	_getContentType(const std::string& file);
-	std::string	_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body);
+	void			_handleEpollin();
+	void			_handleEpollout();
+	ReadStatus		_testFile(FileDescriptor& fd);
+	ReadStatus		_readFile(const std::string& filepath, std::string& buf);
+	std::string		_getAllowedMethods(const LocationConfig* config);
+	std::string		_getErrorFile(int code);
+	void			_startResponse(int code, const std::string& target = "", std::string body = "");
+	std::string		_getContentType(const std::string& file);
+	std::string		_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body);
 
 	WebServer&			_webServer;
 	ClientSocket		_socket;

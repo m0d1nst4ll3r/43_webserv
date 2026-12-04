@@ -12,7 +12,9 @@ struct ServerConfig
 	unsigned long	requestHeaderTime;		// How long to keep reading request headers
 	unsigned long	requestBodyTime;		// How long to keep reading request body
 	unsigned long	responseTime;			// How long to keep sending a response
+	unsigned long	cgiRecurseLimit;		// How many CGI scripts can chain before 500 response
 	unsigned long	maxConnections;			// How many concurrent connections max
+	unsigned long	maxConnectionsPerIP;	// -
 	unsigned long	maxWebsites;			// How many websites max
 	unsigned long	requestLineMaxLength;	// Max length for request line (first line)
 	unsigned long	headerLineMaxLength;	// Max length for a single header line
@@ -20,7 +22,8 @@ struct ServerConfig
 	unsigned long	requestBodyDfltLength;	// Default request body length
 	unsigned long	requestBodyMaxLength;	// Max length for request body
 	unsigned long	CGIResponseMaxLength;	// Max length for CGI response
-	std::string		defaultAllowedMethod;	// In the absence of any location
+	unsigned long	fileMaxLength;			// Max static file size with GET/error page
+	std::vector<std::string>			defaultMethods;	// In the absence of any location
 	std::vector<std::string>			serverProtocols;// What protocols the server accepts
 	std::vector<std::string>			serverMethods;	// What methods the server accepts
 	std::map<int, std::string>			codeStrings;	// 200 -> "OK", etc...
@@ -32,7 +35,9 @@ struct ServerConfig
 		requestHeaderTime(10),
 		requestBodyTime(10),
 		responseTime(10),
+		cgiRecurseLimit(10),
 		maxConnections(256),
+		maxConnectionsPerIP(20),
 		maxWebsites(32),
 		requestLineMaxLength(8000),
 		requestHeaderMaxLength(32000),
@@ -40,7 +45,7 @@ struct ServerConfig
 		requestBodyMaxLength(50000000),
 		headerLineMaxLength(8000),
 		CGIResponseMaxLength(64000000),
-		defaultAllowedMethod("GET"),
+		fileMaxLength(500000000),
 		defaultType("application/octet-stream")
 	{
 		serverProtocols.push_back("HTTP/1.1");
@@ -48,6 +53,7 @@ struct ServerConfig
 		serverMethods.push_back("GET");
 		serverMethods.push_back("POST");
 		serverMethods.push_back("DELETE");
+		defaultMethods.push_back("GET");
 		codeStrings[100] = "Continue";
 		codeStrings[101] = "Switching Protocols";
 		codeStrings[103] = "Early Hints";
