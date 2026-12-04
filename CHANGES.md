@@ -25,6 +25,8 @@
 - Added _getAllowedMethods used in error 405
 - Added _readFile and _testFile functions with ReadStatus enum
 - Added _startResponse private function that starts all non-CGI responses
+- Writing 4 _process CGI/GET/POST/DELETE functions to process requests
+- Writing _processGETAutoIndex to list directory files
 
 ## HTTPRequest
 
@@ -36,6 +38,9 @@
 - Added getters and overload[] to access headers map
 - Added _decodeTargetPath, _normalizePath, _checkPercent, _decodePercent private functions to split a URI into target/query, decode percent encoding, and normalize the path. Will eventually move to RequestParser.
 - Added resolveLocation function to fetch the request's LocationConfig used in request processing and error 405
+- Added isCGI function to test whether the path and location config resolve to a dynamic resource
+- Added isAutoIndex function to test whether the request location has autoindex on
+- Added getRoot to return location root string, if any
 
 ## WebServer
 

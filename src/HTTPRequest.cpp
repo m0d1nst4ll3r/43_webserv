@@ -221,3 +221,20 @@ void	HTTPRequest::resolveLocation(const Config& config)
 		}
 	}
 }
+
+// Identify if the request targets a CGI resource
+bool	HTTPRequest::isCGI() const
+{
+	size_t	dotPos = _target.find_last_of('.');
+	return dotPos != std::string::npos && _config && _config->cgiExtension == _target.substr(dotPos);
+}
+
+bool	HTTPRequest::isAutoIndex() const
+{
+	return _config && _config->autoindex;
+}
+
+std::string	HTTPRequest::getRoot() const
+{
+	return _config ? _config->root : "";
+}

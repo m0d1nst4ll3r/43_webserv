@@ -39,7 +39,10 @@ class HTTPRequest
 
 	const LocationConfig*	getConfig() const;
 
-	void	resolveLocation(const Config& config);
+	void		resolveLocation(const Config& config);
+	bool		isCGI() const;
+	bool		isAutoIndex() const;
+	std::string	getRoot() const;
 
 	private:
 

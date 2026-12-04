@@ -27,7 +27,8 @@ enum ClientSessionState
 
 enum ReadStatus
 {
-	SUCCESS,
+	SUCCESS,	// 200
+	ISFOLDER,	// 403 or 200 (autoindex)
 	NOEXIST,	// 404
 	NOPERMS,	// 403
 	NOREG,		// 403
@@ -76,6 +77,10 @@ class ClientSession : public IOChannel
 
 	void			_handleEpollin();
 	void			_handleEpollout();
+	void			_processCGI();
+	void			_processGET();
+	void			_processPOST();
+	void			_processDELETE();
 	ReadStatus		_testFile(FileDescriptor& fd);
 	ReadStatus		_readFile(const std::string& filepath, std::string& buf);
 	std::string		_getAllowedMethods(const LocationConfig* config);

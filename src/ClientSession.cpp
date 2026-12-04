@@ -131,6 +131,55 @@ void	ClientSession::checkTimers(std::time_t now)
 	(void)now;
 }
 
+void	ClientSession::_processCGI()
+{
+}
+
+void	ClientSession::_processGETAutoIndex()
+{
+}
+
+// Attempt to open and read static file
+// Upon success or failure, starts a response
+void	ClientSession::_processGET()
+{
+	std::string	body;
+	std::string	root = _request->getRoot();
+	ReadStatus	ret;
+
+	// WE NEED TO SEARCH FOR INDEX FILE, IF CONFIGURED
+	// WE ALSO CANT JUST APPEND REQUEST TARGET TO ROOT
+	// IT'S MORE COMPLICATED
+	if (root.empty())
+		root = _websiteConfig.root;
+	ret = _readFile(root + _request->getTarget(), body);
+	if (ret == NOEXIST)
+		_startResponse(404);
+	else if (ret == NOPERMS || NOREG)
+		_startResponse(403);
+	else if (ret == TOOBIG || ret == UNKNOWNERR)
+		_startResponse(500);
+	else
+	{
+		if (ret == ISFOLDER && _request->isAutoIndex())
+			_processGETAutoIndex();
+		else
+			_startResponse(200, _request->getTarget());
+	}
+}
+
+// Attempt to open and write static file
+// Upon success or failure, starts a response
+void	ClientSession::_processPOST()
+{
+}
+
+// Attempt to unlink static file
+// Upon success or failure, starts a response
+void	ClientSession::_processDELETE()
+{
+}
+
 void	ClientSession::processRequest()
 {
 	// Resolve location config based on target path
@@ -149,8 +198,7 @@ void	ClientSession::processRequest()
 	else
 	{
 		// Differentiate between static and dynamic resource
-		bool	isDynamicResource = false;//_testIsCGI(); // Function to be written
-		if (isDynamicResource)
+		if (_request->isCGI())
 			; // Call CGI handler function
 		else if (method == "GET")
 			; // Call static GET function
@@ -166,6 +214,8 @@ ReadStatus	ClientSession::_testFile(FileDescriptor& file)
 	struct stat info;
 	if (fstat(file.fd, &info))
 		return UNKNOWNERR;
+	if (S_ISDIR(info.st_mode))
+		return ISFOLDER;
 	if (!S_ISREG(info.st_mode))
 		return NOREG;
 	if (info.st_size > _serverConfig.fileMaxLength)
