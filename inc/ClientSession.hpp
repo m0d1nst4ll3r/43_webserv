@@ -25,6 +25,7 @@ enum ClientSessionState
 	SENDING_RESPONSE
 };
 
+// Used for readFile readDir functions
 enum ReadStatus
 {
 	SUCCESS,	// 200
@@ -34,6 +35,13 @@ enum ReadStatus
 	NOREG,		// 403
 	TOOBIG,		// 500
 	UNKNOWNERR	// 500
+};
+
+// Used in directory listing
+struct FileInfo
+{
+	std::time_t	mtim;	// Last modified
+	off_t		size;	// Size in bytes
 };
 
 // Incomplete class - WIP
@@ -75,14 +83,31 @@ class ClientSession : public IOChannel
 
 	private:
 
+	// epoll handlers
 	void			_handleEpollin();
 	void			_handleEpollout();
+
+	// Request processing
 	void			_processCGI();
 	void			_processGET();
+	void			_processGETAutoIndex();
 	void			_processPOST();
 	void			_processDELETE();
+
+	// File & Dir reading
 	ReadStatus		_testFile(FileDescriptor& fd);
 	ReadStatus		_readFile(const std::string& filepath, std::string& buf);
+	bool			_getFileInfo(const std::string& filePath, FileInfo& fileInfo, bool& isDir);
+	ReadStatus		_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories);
+
+	// Directory listing
+	std::string		_getDateStr(const std::time_t& date);
+	std::string		_getSizeStr(const off_t& size);
+	std::string		_getDisplayName(std::string fileName, size_t& charCount);
+	std::string		_buildFileLine(bool isDir, const std::string& fileName, const std::time_t& date, const off_t& size);
+	std::string		_buildAutoIndexPage(std::string dirPath, const std::map<std::string, FileInfo>& files, const std::map<std::string, std::time_t> directories);
+
+	// Response building
 	std::string		_getAllowedMethods(const LocationConfig* config);
 	std::string		_getErrorFile(int code);
 	void			_startResponse(int code, const std::string& target = "", std::string body = "");

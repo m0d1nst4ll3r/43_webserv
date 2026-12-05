@@ -4,6 +4,7 @@
 #include "Utils.hpp"
 #include <string>
 #include <map>
+#include <cctype>
 
 // WIP
 HTTPRequest::HTTPRequest(const std::string& input)
@@ -61,6 +62,11 @@ std::string	HTTPRequest::getTarget() const
 	return _target;
 }
 
+std::string	HTTPRequest::getRealTarget() const
+{
+	return _target;
+}
+
 std::string	HTTPRequest::getQuery() const
 {
 	return _query;
@@ -88,8 +94,6 @@ const LocationConfig*	HTTPRequest::getConfig() const
 {
 	return _config;
 }
-
-#include <cctype>
 
 bool	HTTPRequest::_checkPercent(const std::string& s)
 {
@@ -199,7 +203,8 @@ bool	HTTPRequest::_decodeTargetPath(const std::string& path, std::string& target
 // Finds the most precise location possible for _target
 // If exact location does not exist, looks up parent locations
 // Writes result location in _config, if any is found
-void	HTTPRequest::resolveLocation(const Config& config)
+// Note that `GET /img HTTP/1.1` does NOT match to `location /img/`
+const LocationConfig*	HTTPRequest::resolveLocation(const Config& config)
 {
 	size_t	highest = 0;
 
@@ -220,6 +225,21 @@ void	HTTPRequest::resolveLocation(const Config& config)
 			}
 		}
 	}
+	return _config;
+}
+
+std::string	HTTPRequest::resolveRealTarget(const Config& config)
+{
+	// If location config has root, replace part of URL
+	if (_config && !_config->root.empty())
+	{
+		_realTarget = _target;
+		_realTarget.replace(0, _config->path.size(), _config->root);
+	}
+	// If using global root, only prepend root to URL
+	else
+		_realTarget = config.root + _target;
+	return _realTarget;
 }
 
 // Identify if the request targets a CGI resource
@@ -232,9 +252,4 @@ bool	HTTPRequest::isCGI() const
 bool	HTTPRequest::isAutoIndex() const
 {
 	return _config && _config->autoindex;
-}
-
-std::string	HTTPRequest::getRoot() const
-{
-	return _config ? _config->root : "";
 }

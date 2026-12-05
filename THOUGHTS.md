@@ -2,6 +2,43 @@
 
 Some of this stuff might have started being worked on on other branches.
 
+#### ClientSession class is overloaded
+
+Try to divide it up, the .cpp is getting humongous.
+
+#### Make index file do an internal redirect
+
+This is apparently the way nginx does it and we will have to do internal redirects for CGI anyway so might as well do it right.
+
+This allows an index file to actually be a CGI script.
+
+This would have to make sure we preserve the original headers and query string, unlike a CGI internal redirect which _doesn't_.
+
+#### Fix upload_enabled
+
+For now POST on a static resource will upload something as long as POST is allowed. Should look at whether upload is allowed, too.
+
+Note : do this in processPOST function (not yet written).
+
+#### Implement default error pages
+
+Subject says:
+
+Your server must have default error pages if none are provided
+
+Basically if the website doesn't have an `error_page` or the page is unreadable for any reason, we should have a ready-made custom page.
+
+We can probably have a generateDefaultErrorPage function or something along those lines, which just returns, as a string, a basic HTML page which is dynamic based on the error.
+
+I think probably we can have an "Error X" header with a small section saying fucking whatever, I don't know... who cares. This one is dumb.
+
+#### GET Request processing
+
+The logic is written but a few things remain:
+
+- The way I did autoindex, I have to reopen the folder a second time. However, to open it only once would require significant logic change to code that is already in use for error page reading. I am therefore choosing not to address this for now.
+- Index file does not do an internal redirect. This would have to be its own code. Also used for CGI internal redirect. This would change the way we handle a failed open/read on the index file (currently go on to directory listing).
+
 #### Request processing logic
 
 The request is built. It has its body (or not). Its syntax has been checked.
@@ -28,7 +65,6 @@ Dynamic:
 1. Verify the state of the file so that if it doesn't exist or there are no perms, we don't go further for no reason.
 2. Create the CGICall object, execute all preparations, fork, then execve.
 3. Execve might fail - in that case, we should have a way to identify the reason why it failed, e.g the file might have changed perms or been deleted in-between the earlier check and the execve, or it might be some reason I can't identify and I'll just return 500.
-
 
 #### CGICall object construction
 
@@ -143,6 +179,8 @@ ConfigParser.cpp might have no namespace functions (bad).
 Check LocationParser.cpp too.
 
 We have enums outside of namespaces. Would be good to give them a namespace so as to avoid macro collisions.
+
+Check which includes are useless. Some header files have includes needed for their cpp files but this isn't how it should be done. A cpp should have its own includes, it should not depend on its hpp's includes. Example file: Config.hpp (vscode shows useless includes in grey).
 
 #### Handle recv 0 return
 

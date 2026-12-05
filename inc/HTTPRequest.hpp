@@ -32,6 +32,7 @@ class HTTPRequest
 
 	std::string	getMethod() const;
 	std::string	getTarget() const;
+	std::string	getRealTarget() const;
 	std::string	getQuery() const;
 	std::string	getProtocol() const;
 	std::string	getBody() const;
@@ -39,10 +40,10 @@ class HTTPRequest
 
 	const LocationConfig*	getConfig() const;
 
-	void		resolveLocation(const Config& config);
-	bool		isCGI() const;
-	bool		isAutoIndex() const;
-	std::string	getRoot() const;
+	const LocationConfig*	resolveLocation(const Config& config);
+	std::string				resolveRealTarget(const Config& config);
+	bool					isCGI() const;
+	bool					isAutoIndex() const;
 
 	private:
 
@@ -53,6 +54,7 @@ class HTTPRequest
 
 	std::string							_method;
 	std::string							_target;
+	std::string							_realTarget;
 	std::string							_query;
 	std::string							_protocol;
 	std::map<std::string, std::string>	_headers;
