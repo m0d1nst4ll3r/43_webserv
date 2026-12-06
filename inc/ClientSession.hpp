@@ -105,7 +105,7 @@ class ClientSession : public IOChannel
 	void			_processGETAutoIndex();
 
 	// Response building
-	std::string		_getAllowedMethods(const LocationConfig* config);
+	std::string		_getAllowedMethodsStr(const LocationConfig* config);
 	std::string		_getErrorFile(int code);
 	void			_startResponse(int code, const std::string& target = "", std::string body = "");
 	std::string		_getContentType(const std::string& file);

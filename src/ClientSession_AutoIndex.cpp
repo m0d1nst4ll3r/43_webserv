@@ -1,5 +1,6 @@
 #include "ClientSession.hpp"
 #include "HTTPRequest.hpp"
+#include <sys/types.h>
 #include <string>
 #include <sstream>
 #include <ctime>

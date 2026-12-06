@@ -29,6 +29,7 @@ struct ServerConfig
 	std::map<int, std::string>			codeStrings;	// 200 -> "OK", etc...
 	std::map<std::string, std::string>	contentTypes;	// "txt" -> "text/plain", etc...
 	std::string							defaultType;	// For non-recognized extensions
+	std::string							defaultIndex;	// Default index page if directive absent
 
 	ServerConfig()
 	:	keepAliveTime(10),
@@ -46,7 +47,8 @@ struct ServerConfig
 		headerLineMaxLength(8000),
 		CGIResponseMaxLength(64000000),
 		fileMaxLength(500000000),
-		defaultType("application/octet-stream")
+		defaultType("application/octet-stream"),
+		defaultIndex("index.html")
 	{
 		serverProtocols.push_back("HTTP/1.1");
 		serverProtocols.push_back("HTTP/1.0");

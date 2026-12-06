@@ -1,4 +1,5 @@
 #include "ListenSocket.hpp"
+#include "WebServer.hpp"
 #include "Config.hpp"
 #include "ServerConfig.hpp"
 #include "IOChannel.hpp"

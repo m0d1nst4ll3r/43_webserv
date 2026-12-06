@@ -70,7 +70,7 @@ std::string	ClientSession::_getErrorFile(int code)
 	return "";
 }
 
-std::string	ClientSession::_getAllowedMethods(const LocationConfig* config)
+std::string	ClientSession::_getAllowedMethodsStr(const LocationConfig* config)
 {
 	std::vector<std::string>	allowedMethodsLst = config ? config->allowedMethods : _serverConfig.defaultMethods;
 	std::string					allowedMethodsStr;
@@ -107,7 +107,7 @@ void	ClientSession::_startResponse(int code, const std::string& target, std::str
 
 		// Add error-specific headers
 		if (code == 405) // Forbidden method, Allow header
-			headers["Allow"] = _getAllowedMethods(_request->getConfig());
+			headers["Allow"] = _getAllowedMethodsStr(_request->getConfig());
 		if (code == 429) // Rate limiting, Retry-After header
 			headers["Retry-After"] = "60"; // TODO (no token bucket logic for now)
 	}

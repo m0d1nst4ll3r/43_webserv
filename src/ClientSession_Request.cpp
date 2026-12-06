@@ -13,16 +13,6 @@ void	ClientSession::_processCGI()
 // Upon success or failure, starts a response
 void	ClientSession::_processGET()
 {
-	// 1. Open the file RDONLY (and get a fd) -> 404 or 403
-	// 2. Is it a directory?
-	// Yes
-	// 3. Is there an index file we can fully read? -> 200 (serve it)
-	// 4. Is autoindex on? -> 200 (serve it)
-	// -> 403
-	// No
-	// 3. Can we fully read file? -> 200 (serve it)
-	// -> 500
-
 	std::string	body;
 	ReadStatus	ret = _readFile(_request->getRealTarget(), body);
 
@@ -43,18 +33,19 @@ void	ClientSession::_processGET()
 	{
 		const LocationConfig*	config = _request->getConfig();
 		// Fetch index file
-		std::string				indexFile = _websiteConfig.index;
+		std::string				indexFile;
 		if (config && !config->index.empty())
 			indexFile = config->index;
-		// If there is an index file, try to serve it
-		if (!indexFile.empty())
+		else if (!_websiteConfig.index.empty())
+			indexFile = _websiteConfig.index;
+		else
+			indexFile = _serverConfig.defaultIndex;
+		// Try to serve index file
+		ret = _readFile(indexFile, body);
+		if (ret == SUCCESS)
 		{
-			ret = _readFile(config->index, body);
-			if (ret == SUCCESS)
-			{
-				_startResponse(200, config->index, body);
-				return ;
-			}
+			_startResponse(200, indexFile, body);
+			return ;
 		}
 		// If we can't serve the index file and autoindex is on, generate autoindex page
 		if (config && config->autoindex)

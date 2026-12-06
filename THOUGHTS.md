@@ -2,6 +2,34 @@
 
 Some of this stuff might have started being worked on on other branches.
 
+#### Make HTTPRequest attributes public
+
+Remove getters.
+
+It makes more sense for the request to be malleable when we get to internal redirecting. Or not.
+
+If we don't do this, the other choice is to allocate a new request object with stuff from the previous one (when we want to keep it, like with an index internal redirect).
+
+#### Implement logging
+
+This helps to debug and figure out what goes wrong and where.
+
+#### Implement `index off` directive
+
+So that directory listing has a chance to do anything.
+
+Right now no `location` block `index` -> defer to `server` block `index`.
+
+No `server` block `index` -> use default `index.html` (ServerConfig) file.
+
+`index.html` file (or other index file) not found? An internal redirect happened, so 403 or 404.
+
+Hence directory listing _never happens_ since an index file/internal redirect will always happen.
+
+`index off` turns off index file fetching.
+
+OR... we can say index file does NOT redirect and if not found, just goes to directory listing. This is the way it works now.
+
 #### Make index file do an internal redirect
 
 This is apparently the way nginx does it and we will have to do internal redirects for CGI anyway so might as well do it right.
@@ -68,6 +96,14 @@ Dynamic:
 
 #### Implement virtual hosts
 
+To implement this, we need to change the way IOChannel stores Config.
+
+First, IOChannel should stop holding a Config ref. Rather, ClientSession and ListenSocket should hold config vectors. At the moment of ListenSocket creation, it should memorize a vector of all the website config relevant to it. It should pass this vector to any ClientSession it spawns.
+
+As for CGICall, it can still hold only one Config. Note: not even sure CGICall needs to hold a config at all, but we'll sort that out later.
+
+When a request arrives and is processed, it will decide itself what config is relevant to it. It will do so with the `Host` header. If the request is 1.0, it might not have a `Host` header, in which case it defaults to the first config it finds (should be the topmost server block in config). Therefore a request should hold a config object in addition to the locationconfig it holds right now.
+
 #### Write checkTimers functions
 
 For CGICall and ClientSession.
@@ -102,27 +138,7 @@ This should be ok for now, but we have to make sure.
 
 The idea is to make a RequestParser namespace or class with a function that takes something as input and returns a fully constructed Request (or throws).
 
-#### Write startResponse functions for error, CGI, GET, and POST/DELETE
-
-See next sections.
-
-Since the functions are so similar, most were merged into one small function.
-
-This merged function handles everything except a CGI response.
-
-This is because if the response comes from CGI, we shouldn't look up error pages, and the logic would get unnecessarily complicated.
-
-#### Redirect response
-
-This special response is started at the request processing level. One of the first things we do once we have validated the request is verify location config. If it says redirect, we don't do anything else, we just produce a redirect response.
-
-A redirect response has a code defined in the config (not sure how that code is checked during config parse yet) and a string for a new location.
-
-The only added header in this case is `Location: <target>`.
-
-This function is so similar to `_startErrorResponse` that both functions could be merged, with a `if (code / 100 == 4 || code / 100 == 5)` clause for error codes and `if (code / 100 == 3)` for redirect codes. Accessing `_request->getConfig()->redirectCode` and `redirect` directly inside, assuming that `_request->getConfig()` _has_ to be non-NULL since we got here.
-
-#### CGI response (_startCGIResponse)
+#### Write startResponse functions for CGI
 
 There are 4 types of outcomes to a CGI:
 
@@ -227,6 +243,8 @@ Since these are bitmasks, we should probably FIRST handle `EPOLLERR EPOLLHUP` in
 #### After a response is fully sent, we should not blindly go back to reading request state
 
 Because the buffer might hold an entire request (or several), and we shouldn't be waiting for something while we have a request sitting in buffer.
+
+The way to do this is that buffer checking (for `\r\n\r\n` etc...) should be its own independent function called both after a `recv` but also after having sent back a full response (without `recv`).
 
 ## Request parsing thoughts
 
