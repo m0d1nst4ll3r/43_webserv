@@ -3,6 +3,7 @@
 
 #include "IOChannel.hpp"
 #include "ClientSocket.hpp"
+#include <sys/types.h>
 #include <stdint.h>
 #include <ctime>
 #include <map>
