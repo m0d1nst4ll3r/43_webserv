@@ -1,21 +1,22 @@
 #ifndef CLIENTSESSION_HPP
 #define CLIENTSESSION_HPP
 
-#include "ServerConfig.hpp"
-#include "Config.hpp"
-#include "EpollInstance.hpp"
-#include "WebServer.hpp"
-#include "ListenSocket.hpp"
 #include "IOChannel.hpp"
 #include "ClientSocket.hpp"
-#include "CGICall.hpp"
-#include "HTTPRequest.hpp"
-#include "FileDescriptor.hpp"
-#include <ctime>
 #include <stdint.h>
+#include <ctime>
 #include <map>
 
 class ClientSocket;
+class FileDescriptor;
+class HTTPRequest;
+class CGICall;
+class ListenSocket;
+class WebServer;
+class EpollInstance;
+class Config;
+class ServerConfig;
+class LocationConfig;
 
 enum ClientSessionState
 {
@@ -90,7 +91,6 @@ class ClientSession : public IOChannel
 	// Request processing
 	void			_processCGI();
 	void			_processGET();
-	void			_processGETAutoIndex();
 	void			_processPOST();
 	void			_processDELETE();
 
@@ -101,11 +101,8 @@ class ClientSession : public IOChannel
 	ReadStatus		_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories);
 
 	// Directory listing
-	std::string		_getDateStr(const std::time_t& date);
-	std::string		_getSizeStr(const off_t& size);
-	std::string		_getDisplayName(std::string fileName, size_t& charCount);
-	std::string		_buildFileLine(bool isDir, const std::string& fileName, const std::time_t& date, const off_t& size);
 	std::string		_buildAutoIndexPage(std::string dirPath, const std::map<std::string, FileInfo>& files, const std::map<std::string, std::time_t> directories);
+	void			_processGETAutoIndex();
 
 	// Response building
 	std::string		_getAllowedMethods(const LocationConfig* config);

@@ -2,6 +2,11 @@
 CFILES		= main.cpp \
 			  CGICall.cpp \
 			  ClientSession.cpp \
+			  ClientSession_AutoIndex.cpp \
+			  ClientSession_Epoll.cpp \
+			  ClientSession_IO.cpp \
+			  ClientSession_Request.cpp \
+			  ClientSession_Response.cpp \
 			  ClientSocket.cpp\
 			  EpollInstance.cpp \
 			  FileDescriptor.cpp \

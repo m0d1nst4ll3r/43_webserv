@@ -1,10 +1,11 @@
 #ifndef HTTPREQUEST_HPP
 #define HTTPREQUEST_HPP
 
-#include "Config.hpp"
-#include "LocationConfig.hpp"
 #include <string>
 #include <map>
+
+class Config;
+class LocationConfig;
 
 // Incomplete class - WIP
 //

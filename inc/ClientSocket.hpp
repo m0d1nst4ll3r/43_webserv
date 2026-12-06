@@ -2,12 +2,12 @@
 #define CLIENTSOCKET_HPP
 
 #include "FileDescriptor.hpp"
-#include "ListenSocket.hpp"
-#include "EpollInstance.hpp"
 #include "IOChannel.hpp"
 #include <string>
 
 class ClientSession;
+class EpollInstance;
+class ListenSocket;
 
 // ClientSocket lifecycle:
 //

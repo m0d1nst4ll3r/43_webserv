@@ -14,6 +14,7 @@
 
 ## ClientSession
 
+- Organized code in several `.cpp` files: AutoIndex, Epoll, IO, Request, Response
 - Fixed ClientSessionState enum not to use typedef (useless in C++)
 - Added `keepAlive` attribute: needed to track whether connection should close after all requests are processed.
 - Added `closeAfterResponse` attribute: decides whether the connection will close right after the next response. Set when receiving or sending a `Connection: close`, or set for `HTTP/1.0` if no `Connection: keep-alive`.

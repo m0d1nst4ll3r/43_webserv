@@ -1,0 +1,134 @@
+#include "ClientSession.hpp"
+#include "ServerConfig.hpp"
+#include <dirent.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+
+ReadStatus	ClientSession::_testFile(FileDescriptor& file)
+{
+	struct stat info;
+	if (fstat(file.fd, &info))
+		return UNKNOWNERR;
+	if (S_ISDIR(info.st_mode))
+		return ISFOLDER;
+	if (!S_ISREG(info.st_mode))
+		return NOREG;
+	if (info.st_size > _serverConfig.fileMaxLength)
+		return TOOBIG;
+	return SUCCESS;
+}
+
+ReadStatus	ClientSession::_readFile(const std::string& filepath, std::string& buf)
+{
+	buf.clear();
+
+	// Open file
+	FileDescriptor file(open(filepath.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC));
+
+	// Open errors
+	if (file.fd == -1)
+	{
+		if (errno == EACCES || errno == EPERM)
+			return NOPERMS;
+		if (errno == ENOENT || errno == ENOTDIR)
+			return NOEXIST;
+		return UNKNOWNERR;
+	}
+
+	// Stat errors
+	ReadStatus	ret = _testFile(file);
+	if (ret != SUCCESS)
+		return ret;
+
+	// Read file
+	const size_t	bufsize = 16384; // 16 kiB
+	char			cbuf[bufsize];
+	ssize_t			readret;
+
+	while (1)
+	{
+		readret = read(file.fd, cbuf, bufsize);
+		if (readret == 0)
+			return SUCCESS;
+		if (readret == -1)
+		{
+			buf.clear();
+			return UNKNOWNERR;
+		}
+		if (buf.size() + readret > _serverConfig.fileMaxLength)
+		{
+			buf.clear();
+			return TOOBIG;
+		}
+		buf.append(cbuf, readret);
+	}
+}
+
+bool	ClientSession::_getFileInfo(const std::string& filePath, FileInfo& fileInfo, bool& isDir)
+{
+	struct stat	info;
+
+	if (stat(filePath.c_str(), &info))
+		return false;
+	fileInfo.mtim = info.st_mtim.tv_sec;
+	fileInfo.size = info.st_size;
+	isDir = S_ISDIR(info.st_mode);
+	return true;
+}
+
+// Reads dir and stores results in files vector
+// Does not include hidden files (files starting with '.')
+ReadStatus	ClientSession::_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories)
+{
+	files.clear();
+	directories.clear();
+	errno = 0;
+
+	// Open dir
+	DIR*	dirp = opendir(dirPath.c_str());
+	if (!dirp)
+	{
+		if (errno == EACCES)
+			return NOPERMS;
+		if (errno == ENOENT)
+			return NOEXIST;
+		return UNKNOWNERR;
+	}
+
+	// Read dir
+	struct dirent*	dirs;
+	while (1)
+	{
+		dirs = readdir(dirp);
+		if (!dirs)
+		{
+			if (errno)
+			{
+				files.clear();
+				return UNKNOWNERR;
+			}
+			return SUCCESS;
+		}
+		// Ignore hidden files
+		if (dirs->d_name[0] != '.')
+		{
+			std::string fileName = dirs->d_name;
+			std::string	filePath = dirPath + '/' + fileName;
+			FileInfo	fileInfo;
+			bool		isDir;
+			if (!_getFileInfo(filePath, fileInfo, isDir))
+			{
+				files.clear();
+				directories.clear();
+				return UNKNOWNERR;
+			}
+			// Directory
+			if (isDir)
+				directories[fileName + '/'] = fileInfo.mtim;
+			// File
+			else
+				files[fileName] = fileInfo;
+		}
+	}
+}

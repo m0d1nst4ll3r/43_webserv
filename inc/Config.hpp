@@ -4,13 +4,6 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <fstream>
-#include <sstream>
-#include <stdexcept>
-#include <iostream>
-#include <cctype>
-#include <limits>
-#include <algorithm>
 
 #include "LocationConfig.hpp"
 

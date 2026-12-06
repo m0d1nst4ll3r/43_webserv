@@ -1,11 +1,12 @@
 #ifndef IOCHANNEL_HPP
 #define IOCHANNEL_HPP
 
-#include "EpollInstance.hpp"
-#include "ServerConfig.hpp"
-#include "Config.hpp"
-#include <ctime>
 #include <stdint.h>
+#include <ctime>
+
+class EpollInstance;
+class ServerConfig;
+class Config;
 
 // Interface class for ListenSocket, ClientSession, CGICall
 //

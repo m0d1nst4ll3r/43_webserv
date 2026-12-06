@@ -1,14 +1,14 @@
 #ifndef WEBSERVER_HPP
 #define WEBSERVER_HPP
 
-#include "Config.hpp"
 #include "ServerConfig.hpp"
-#include "EpollInstance.hpp"
 #include "IOChannel.hpp"
-#include "ListenSocket.hpp"
 #include <string>
 #include <vector>
 
+class ListenSocket;
+class EpollInstance;
+class Config;
 class ListenSocket;
 
 class WebServer

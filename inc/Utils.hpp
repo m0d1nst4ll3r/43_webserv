@@ -1,10 +1,10 @@
 #ifndef UTILS_HPP
 #define UTILS_HPP
 
+#include "Config.hpp"
 #include <sstream>
 #include <string>
 #include <set>
-#include "Config.hpp"
 
 void	validate_semicolon(const std::string& line, const std::string& name);
 void	checkDuplicate(std::set<std::string>& directives, const std::string& name);

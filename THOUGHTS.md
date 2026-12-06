@@ -2,10 +2,6 @@
 
 Some of this stuff might have started being worked on on other branches.
 
-#### ClientSession class is overloaded
-
-Try to divide it up, the .cpp is getting humongous.
-
 #### Make index file do an internal redirect
 
 This is apparently the way nginx does it and we will have to do internal redirects for CGI anyway so might as well do it right.

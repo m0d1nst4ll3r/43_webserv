@@ -1,18 +1,17 @@
 #ifndef LISTENSOCKET_HPP
 #define LISTENSOCKET_HPP
 
-#include "Config.hpp"
-#include "ServerConfig.hpp"
-#include "WebServer.hpp"
 #include "IOChannel.hpp"
 #include "FileDescriptor.hpp"
-#include "EpollInstance.hpp"
 #include <string>
 #include <sys/socket.h>
-#include <ctime>
 #include <stdint.h>
+#include <ctime>
 
 class WebServer;
+class Config;
+class ServerConfig;
+class EpollInstance;
 
 // ListenSocket lifecycle:
 //

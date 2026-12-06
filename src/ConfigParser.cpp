@@ -1,5 +1,9 @@
 #include "ConfigParser.hpp"
 #include "Utils.hpp"
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+#include <limits>
 
 std::string trim(const std::string& str)
 {

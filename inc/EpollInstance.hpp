@@ -11,7 +11,6 @@
 // 1. Create epoll instance at startup, allowing epoll event registration
 // 2. Wait will be called in a loop by web server
 // 3. Close epoll instance at exit
-
 class EpollInstance
 {
 	public:

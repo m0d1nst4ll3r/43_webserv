@@ -1,0 +1,126 @@
+#include "ClientSession.hpp"
+#include "Utils.hpp"
+#include "ServerConfig.hpp"
+#include "Config.hpp"
+#include "LocationConfig.hpp"
+#include "HTTPRequest.hpp"
+#include <string>
+#include <map>
+#include <vector>
+#include <algorithm>
+
+std::string	ClientSession::_getContentType(const std::string& file)
+{
+	std::string	fileExt;
+	size_t		dotPos = file.find_last_of('.');
+	if (dotPos != std::string::npos)
+		fileExt = file.substr(dotPos + 1);
+	std::map<std::string, std::string>::const_iterator it = find(_serverConfig.contentTypes.begin(), _serverConfig.contentTypes.end(), fileExt);
+	if (it != _serverConfig.contentTypes.end())
+		return it->second;
+	return _serverConfig.defaultType;
+}
+
+// Transform parameters into full string response
+// Parameter <file> is needed to fetch Content-Type header
+std::string	ClientSession::_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body)
+{
+	std::string	response;
+
+	// ============== First line ==============
+	// Protocol
+	response.append(protocol);
+	// Status code
+	response.append(' ' + toString(code));
+	// Description
+	std::map<int, std::string>::const_iterator isit = find(_serverConfig.codeStrings.begin(), _serverConfig.codeStrings.end(), code);
+	if (isit != _serverConfig.codeStrings.end())
+		response.append(' ' + isit->second);
+	// Newline
+	response.append("\r\n");
+
+	// ================ Headers ===============
+	// Content-Type
+	if (!file.empty() || !body.empty())
+		response.append("Content-Type: " + _getContentType(file) + "\r\n");
+	// Content-Length
+	if (code / 100 != 1 && code != 204) // Header is forbidden for 1XX and 204 responses
+		response.append("Content-Length: " + toString(body.size()) + "\r\n");
+	// Connection
+	if (_closeAfterResponse)
+		response.append("Connection: close\r\n\r\n");
+	// Other
+	for (std::map<std::string, std::string>::const_iterator ssit = headers.begin(); ssit != headers.end(); ++ssit)
+		response.append(ssit->first + ": " + ssit->second + "\r\n");
+	// Newline
+	response.append("\r\n");
+
+	// ================= Body =================
+	response.append(body);
+
+	return response;
+}
+
+std::string	ClientSession::_getErrorFile(int code)
+{
+	std::map<int, std::string>::const_iterator	it;
+	it = find(_websiteConfig.errorPages.begin(), _websiteConfig.errorPages.end(), code);
+	if (it != _websiteConfig.errorPages.end())
+		return it->second;
+	return "";
+}
+
+std::string	ClientSession::_getAllowedMethods(const LocationConfig* config)
+{
+	std::vector<std::string>	allowedMethodsLst = config ? config->allowedMethods : _serverConfig.defaultMethods;
+	std::string					allowedMethodsStr;
+
+	for (std::vector<std::string>::const_iterator it = allowedMethodsLst.begin(); it != allowedMethodsLst.end(); ++it)
+	{
+		if (it != allowedMethodsLst.begin())
+			allowedMethodsStr.append(", ");
+		allowedMethodsStr.append(*it);
+	}
+	return allowedMethodsStr;
+}
+
+// Swaps state, registers EPOLLOUT, adds headers
+// A target value can be provided (for POST, redirect response)
+// Body can be provided (for GET response)
+void	ClientSession::_startResponse(int code, const std::string& target, std::string body)
+{
+	std::map<std::string, std::string>	headers;
+	std::string							file;
+
+	// Error specific operations 4XX 5XX
+	if (code / 100 == 4 || code / 100 == 5)
+	{
+		// Find error file in config, if any, and read it, if possible
+		file = _getErrorFile(code);
+		if (!file.empty())
+		{
+			ReadStatus	ret = _readFile(file, body);
+			// Ignore read errors, continue with current error
+			if (ret != SUCCESS)
+				file.clear();
+		}
+
+		// Add error-specific headers
+		if (code == 405) // Forbidden method, Allow header
+			headers["Allow"] = _getAllowedMethods(_request->getConfig());
+		if (code == 429) // Rate limiting, Retry-After header
+			headers["Retry-After"] = "60"; // TODO (no token bucket logic for now)
+	}
+
+	// Add redirect header for 3XX and 201
+	if (code / 100 == 3 || code == 201)
+	headers["Location"] = target;
+
+	// Communicate source file name for GET 200 response Content-Type
+	if (code == 200 && body.size())
+		file = target;
+
+	_sendBuffer = _produceResponse(_request->getProtocol(), code, file, headers, body);
+	_socket.setSend();
+	_state = SENDING_RESPONSE;
+}

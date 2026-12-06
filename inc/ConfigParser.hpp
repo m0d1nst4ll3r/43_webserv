@@ -1,9 +1,9 @@
 #ifndef CONFIGPARSER_HPP
 #define CONFIGPARSER_HPP
 
+#include "Config.hpp"
 #include <string>
 #include <vector>
-#include "Config.hpp"
 
 class ConfigParser
 {
