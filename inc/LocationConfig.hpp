@@ -25,7 +25,7 @@ class LocationConfig
 		std::string index;
 
 		bool uploadEnabled;
-		std::string uploadStore;
+		bool deleteEnabled;
 
 		std::string cgiExtension;
 		std::string cgiExecutable;

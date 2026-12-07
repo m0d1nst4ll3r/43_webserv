@@ -36,11 +36,8 @@ void validate_server_config(const Config& config)
 
 void validate_location_config(const LocationConfig& location)
 {
-	if (location.uploadEnabled && location.uploadStore.empty())
-		throw std::runtime_error("Error: upload_enabled is on but upload_store is missing.");
-
-	if (!location.cgiExtension.empty() && location.cgiExecutable.empty())
-		throw std::runtime_error("Error: cgi_extension is set but cgi_path is missing.");
+	if (location.autoindex && !location.index.empty())
+		throw std::runtime_error("Error: if autoindex is set, no index possible.");
 
 	if (location.cgiExtension.empty() && !location.cgiExecutable.empty())
 		throw std::runtime_error("Error: cgi_path is set but cgi_extension is missing.");

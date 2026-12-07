@@ -37,6 +37,9 @@ class HTTPRequest
 	std::string	getQuery() const;
 	std::string	getProtocol() const;
 	std::string	getBody() const;
+	void		appendBody(const std::string& data);
+	bool		hasHeader(const std::string& name) const;
+	const std::string& getHeader(const std::string& name) const;
 	std::string	operator[](const std::string& key) const;
 
 	const LocationConfig*	getConfig() const;
@@ -47,6 +50,8 @@ class HTTPRequest
 	bool					isAutoIndex() const;
 
 	private:
+
+	friend class HTTPRequestParser;
 
 	bool	_checkPercent(const std::string& s);
 	bool	_decodePercent(std::string& s);

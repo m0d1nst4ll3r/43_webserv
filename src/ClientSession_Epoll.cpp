@@ -2,42 +2,25 @@
 #include <sys/epoll.h>
 #include <string>
 
-// Logic:
-// 0. Do recv
-// 1. recv fails -> close connection, just set pendingDelete to true
-// 2. recv succeeds
-//		a. add to recv buffer
-//		b. check request end
-//		c. check size (only request if request found, all buffer if not)
-//			- size too big? construct error response, go to SENDING_RESPONSE
-//		d. if request ended and size not too big, go to 3, else do nothing
-// 3. construct request object
-//		- this might fail because of bad request -> construct error response, go to SENDING_RESPONSE
-// 4. check if request asks for body, and how (content-length, or chunk ecoding)
-// 5. keep reading for body, but now either wait for reading content-length or chunk encoding is not too big
-// 6. once body is read fully, construct response (or do CGI call)
 void	ClientSession::_handleEpollin()
 {
-	_recvBuffer.append(_socket.recv());
-
-	// For now, logic is not implemented, just recv until \r\n\r\n
 	try
 	{
-		_recvBuffer.append(_socket.recv()); // No size check yet
-		if (_recvBuffer.find("\r\n\r\n") != std::string::npos) // Found end
-		{ // Just construct fake response and go to SENDING state right away
-			_sendBuffer.append("HTTP/1.1 200 OK\r\n");
-			_sendBuffer.append("Connection: close\r\n"); // closing connection right away for simplicity
-			_sendBuffer.append("Content-Type: text/plain\r\n");
-			_sendBuffer.append("Content-Length: 12");
-			_sendBuffer.append("\r\n\r\n");
-			_sendBuffer.append("Hello world!");
-			_socket.setSend();
-			_state = SENDING_RESPONSE;
-		}
+		ClientSocket::ReceiveResult result = _socket.recv();
+
+		if (result.status == ClientSocket::RECEIVE_DATA)
+		{
+			_recvBuffer.append(result.data);
+			_lastActivity = std::time(0);
+			_processBufferedRequests();
+		}	
+		else if (result.status == ClientSocket::RECEIVE_CLOSED)
+			_pendingDelete = true;
+		else if (result.status == ClientSocket::RECEIVE_ERROR)
+			_pendingDelete = true;
 	}
 	catch(const std::exception& e)
-	{ // Just close connection for now
+	{
 		_pendingDelete = true;
 	}
 }

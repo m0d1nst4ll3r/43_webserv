@@ -82,6 +82,29 @@ std::string	HTTPRequest::getBody() const
 	return _body;
 }
 
+void HTTPRequest::appendBody(const std::string& data)
+{
+	_body.append(data);
+}
+
+bool	HTTPRequest::hasHeader(const std::string& name) const
+{
+	return _headers.find(name) != _headers.end();
+}
+
+const std::string& HTTPRequest::getHeader(const std::string& name) const
+{
+	static const std::string empty;
+
+	std::map<std::string, std::string>::const_iterator it =
+		_headers.find(name);
+
+	if (it == _headers.end())
+		return empty;
+
+	return it->second;
+}
+
 std::string	HTTPRequest::operator[](const std::string& key) const
 {
 	std::map<std::string, std::string>::const_iterator it = _headers.find(key);

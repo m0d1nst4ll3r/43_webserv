@@ -106,7 +106,7 @@ void	ClientSession::_processDELETE()
 
 }
 
-void	ClientSession::processRequest()
+void	ClientSession::_processRequest()
 {
 	// Resolve location config based on target path
 	const LocationConfig* 		config = _request->resolveLocation(_websiteConfig);

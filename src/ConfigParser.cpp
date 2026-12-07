@@ -233,7 +233,7 @@ void push_listen(Config& config, const std::string& line)
 	config.listens.push_back(listen);
 }
 
-std::vector<Config> ConfigParser::parse(const std::string& filename)
+std::vector<Config> ConfigParser::parse(const std::string& filename, const ServerConfig& serverConfig)
 {
 	std::ifstream file(filename.c_str());
 	
@@ -320,7 +320,7 @@ std::vector<Config> ConfigParser::parse(const std::string& filename)
 			if (isDirective(clean_line, "allowed_methods"))
 			{
 				checkDuplicate(locationDirectives, "allowed_methods");
-				push_allowed_methods(location_config, clean_line);
+				push_allowed_methods(location_config, clean_line, serverConfig);
 			}
 			else if (isDirective(clean_line, "autoindex"))
 			{
@@ -342,10 +342,10 @@ std::vector<Config> ConfigParser::parse(const std::string& filename)
 				checkDuplicate(locationDirectives, "upload_enabled");
 				push_bool(location_config.uploadEnabled, clean_line, "upload_enabled");
 			}
-			else if (isDirective(clean_line, "upload_store"))
+			else if (isDirective(clean_line, "delete_enabled"))
 			{
-				checkDuplicate(locationDirectives, "upload_store");
-				push_string(location_config.uploadStore, clean_line, "upload_store", "location");
+				checkDuplicate(locationDirectives, "delete_enabled");
+				push_bool(location_config.deleteEnabled, clean_line, "delete_enabled");
 			}
 			else if (isDirective(clean_line, "return"))
 			{

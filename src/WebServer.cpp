@@ -43,7 +43,7 @@ namespace
 
 WebServer::WebServer(const std::string& configFile)
 : _serverConfig(),
-	_websiteConfigs(ConfigParser::parse(configFile)),
+	_websiteConfigs(ConfigParser::parse(configFile, _serverConfig)),
 	_epoll(),
 	_ioChannels(),
 	_lsocks(),

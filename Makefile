@@ -11,7 +11,7 @@ CFILES		= main.cpp \
 			  EpollInstance.cpp \
 			  FileDescriptor.cpp \
 			  HTTPRequest.cpp \
-			  HTTPResponse.cpp \
+			  HTTPRequestParser.cpp \
 			  IOChannel.cpp \
 			  ListenSocket.cpp \
 			  WebServer.cpp \

@@ -2,6 +2,12 @@
 
 Some of this stuff might have started being worked on on other branches.
 
+#### Decide if we keep ReceiveStatus and ReceiveResult in ClientSession
+
+#### Change operator[] overload in Request
+
+Useless. hasHeader is good but a better function would directly return iterator.
+
 #### Make HTTPRequest attributes public
 
 Remove getters.

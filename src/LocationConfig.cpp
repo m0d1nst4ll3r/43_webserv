@@ -18,7 +18,7 @@ LocationConfig::LocationConfig(const LocationConfig& toCopy)
 	autoindex(toCopy.autoindex),
 	index(toCopy.index),
 	uploadEnabled(toCopy.uploadEnabled),
-	uploadStore(toCopy.uploadStore),
+	deleteEnabled(toCopy.deleteEnabled),
 	cgiExtension(toCopy.cgiExtension),
 	cgiExecutable(toCopy.cgiExecutable)
 {
@@ -36,7 +36,7 @@ LocationConfig& LocationConfig::operator=(const LocationConfig& op)
 		autoindex = op.autoindex;
 		index = op.index;
 		uploadEnabled = op.uploadEnabled;
-		uploadStore = op.uploadStore;
+		deleteEnabled = op.deleteEnabled;
 		cgiExtension = op.cgiExtension;
 		cgiExecutable = op.cgiExecutable;
 	}

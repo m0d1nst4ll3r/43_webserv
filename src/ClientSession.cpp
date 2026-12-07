@@ -5,15 +5,19 @@
 // WIP - No WebsiteConfig class yet
 ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll, WebServer& webServer, ListenSocket& lsock)
 : IOChannel(serverConfig, websiteConfig, epoll),
+	_currentChunkSize(),
+	_currentChunkRead(),
 	_webServer(webServer),
 	_socket(epoll, *this, lsock),
 	_cgiCall(0),
 	_request(0),
 	_recvBuffer(),
+	_recvOffset(0),
 	_sendBuffer(),
 	_sendOffset(0),
 	_state(READING_REQUEST),
 	_lastActivity(std::time(0)),
+	_expectedBodyLength(0),
 	_keepAlive(true),
 	_closeAfterResponse(false)
 {
@@ -34,6 +38,30 @@ int	ClientSession::getFd() const
 
 void	ClientSession::checkTimers(std::time_t now)
 {
-	// WIP
-	(void)now;
+	unsigned long	timeout;
+	bool readingBody;
+
+    readingBody =
+        _state == READING_BODY
+        || _state == READING_CHUNK_SIZE
+        || _state == READING_CHUNK_DATA
+        || _state == READING_CHUNK_CRLF
+        || _state == READING_CHUNK_TRAILERS;
+
+	if (_state == READING_REQUEST)
+		timeout = _serverConfig.requestHeaderTime;
+	else if (readingBody)
+		timeout = _serverConfig.requestBodyTime;
+	else if (_state == SENDING_RESPONSE)
+		timeout = _serverConfig.responseTime;
+	else
+		return;
+
+	if (now - _lastActivity < static_cast<std::time_t>(timeout))
+		return;
+
+	if (_state == READING_REQUEST || readingBody)
+		_startResponse(408);
+	else
+		_pendingDelete = true;
 }

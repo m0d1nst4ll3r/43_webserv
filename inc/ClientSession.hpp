@@ -22,6 +22,11 @@ class LocationConfig;
 enum ClientSessionState
 {
 	READING_REQUEST,
+	READING_BODY,
+	READING_CHUNK_SIZE,
+	READING_CHUNK_DATA,
+	READING_CHUNK_CRLF,
+	READING_CHUNK_TRAILERS,
 	WRITING_CGI,
 	READING_CGI,
 	SENDING_RESPONSE
@@ -80,20 +85,28 @@ class ClientSession : public IOChannel
 	virtual void	handleEvent(uint32_t events);
 	virtual void	checkTimers(std::time_t now);
 
-	// Request processing
-	void			processRequest();
-
 	private:
 
 	// epoll handlers
-	void			_handleEpollin();
-	void			_handleEpollout();
+	void	_handleEpollin();
+	void	_handleEpollout();
+	void	_processBufferedRequests();
+	bool	_processRequestHeaders();
+	bool	_processRequestBody();
+	bool	_processChunkSize();
+	bool	_processChunkData();
+	bool	_processChunkCRLF();
+	bool	_processChunkTrailers();
+	void	_completedRequest();
+	void	_compactRecvBuffer();
+	bool	_check_size_recv(std::size_t separator);
 
 	// Request processing
 	void			_processCGI();
 	void			_processGET();
 	void			_processPOST();
 	void			_processDELETE();
+	void			_processRequest();
 
 	// File & Dir reading
 	FileStatus		_testFile(FileDescriptor& fd);
@@ -114,6 +127,10 @@ class ClientSession : public IOChannel
 	std::string		_getContentType(const std::string& file);
 	std::string		_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body);
 
+	std::size_t			_currentChunkSize;
+	std::size_t			_currentChunkRead;
+	std::size_t			_recvOffset;
+	size_t				_expectedBodyLength;
 	WebServer&			_webServer;
 	ClientSocket		_socket;
 	CGICall*			_cgiCall;
