@@ -8,7 +8,25 @@
 
 void	ClientSession::_processCGI()
 {
+	// Test whether file exists/can be read/is a regular file
+	FileStatus ret = _testFile(_request->getRealTarget());
 
+	if (ret != SUCCESS)
+	{
+		if (ret == NOEXIST)
+			_startResponse(404);
+		else if (ret == NOPERMS || ret == ISFOLDER)
+			_startResponse(403);
+		else
+			_startResponse(500);
+	}
+	else
+	{
+		// Create CGICall object
+		// The object will create pipes and handle everything
+		// State will swap to WRITING_CGI
+		;
+	}
 }
 
 // Attempt to open and read static file

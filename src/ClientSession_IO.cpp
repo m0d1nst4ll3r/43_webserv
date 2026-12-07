@@ -5,6 +5,20 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 
+FileStatus	ClientSession::_testFile(const std::string& filePath)
+{
+	struct stat info;
+	if (stat(filePath.c_str(), &info))
+		return UNKNOWNERR;
+	if (S_ISDIR(info.st_mode))
+		return ISFOLDER;
+	if (!S_ISREG(info.st_mode))
+		return NOREG;
+	if (info.st_size > _serverConfig.fileMaxLength)
+		return TOOBIG;
+	return SUCCESS;
+}
+
 FileStatus	ClientSession::_testFile(FileDescriptor& file)
 {
 	struct stat info;

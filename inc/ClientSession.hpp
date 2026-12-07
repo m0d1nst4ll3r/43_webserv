@@ -97,6 +97,7 @@ class ClientSession : public IOChannel
 
 	// File & Dir reading
 	FileStatus		_testFile(FileDescriptor& fd);
+	FileStatus		_testFile(const std::string& filePath);
 	FileStatus		_readFile(const std::string& filepath, std::string& buf);
 	bool			_getFileInfo(const std::string& filePath, FileInfo& fileInfo, bool& isDir);
 	FileStatus		_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories);
