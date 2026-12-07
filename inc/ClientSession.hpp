@@ -108,6 +108,7 @@ class ClientSession : public IOChannel
 	// Response building
 	std::string		_getAllowedMethodsStr(const LocationConfig* config);
 	std::string		_getErrorFile(int code);
+	std::string		_produceDefaultErrorPage(int code);
 	void			_startResponse(int code, const std::string& target = "", std::string body = "");
 	std::string		_getContentType(const std::string& file);
 	std::string		_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body);

@@ -44,18 +44,6 @@ For now POST on a static resource will upload something as long as POST is allow
 
 Note : do this in processPOST function (not yet written).
 
-#### Implement default error pages
-
-Subject says:
-
-Your server must have default error pages if none are provided
-
-Basically if the website doesn't have an `error_page` or the page is unreadable for any reason, we should have a ready-made custom page.
-
-We can probably have a generateDefaultErrorPage function or something along those lines, which just returns, as a string, a basic HTML page which is dynamic based on the error.
-
-I think probably we can have an "Error X" header with a small section saying fucking whatever, I don't know... who cares. This one is dumb.
-
 #### GET Request processing
 
 The logic is written but a few things remain:

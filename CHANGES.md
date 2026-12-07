@@ -32,6 +32,7 @@
 - Added `_getContentType` private helper (used in `_produceResponse`)
 - Added `_getAllowedMethods` used in error 405
 - Added `_startResponse` private function that starts all non-CGI responses
+- Added `_produceDefaultErrorPage` for default error pages
 
 ### File reading
 

@@ -84,6 +84,23 @@ std::string	ClientSession::_getAllowedMethodsStr(const LocationConfig* config)
 	return allowedMethodsStr;
 }
 
+// Minimal message to save on bytes
+std::string		ClientSession::_produceDefaultErrorPage(int code)
+{
+	// Produce error string e.g "404 Not Found"
+	std::string	errorStr = toString(code);
+	std::map<int, std::string>::const_iterator it = find(_serverConfig.codeStrings.begin(), _serverConfig.codeStrings.end(), code);
+	if (it != _serverConfig.codeStrings.end())
+		errorStr.append(' ' + it->second);
+
+	// Produce page
+	std::string	errorPage = "<html>\n<head><title>" + errorStr + "</title></head>\n";
+	errorPage.append("<body>\n<center><h1>" + errorStr + "</h1></center>\n");
+	errorPage.append("<hr><center>webserv/1.0</center>\n</body>\n</html>");
+
+	return errorPage;
+}
+
 // Swaps state, registers EPOLLOUT, adds headers
 // A target value can be provided (for POST, redirect response)
 // Body can be provided (for GET response)
@@ -97,12 +114,14 @@ void	ClientSession::_startResponse(int code, const std::string& target, std::str
 	{
 		// Find error file in config, if any, and read it, if possible
 		file = _getErrorFile(code);
+		ReadStatus	ret = UNKNOWNERR;
 		if (!file.empty())
+			ret = _readFile(file, body);
+		// Generate default error page
+		if (ret != SUCCESS)
 		{
-			ReadStatus	ret = _readFile(file, body);
-			// Ignore read errors, continue with current error
-			if (ret != SUCCESS)
-				file.clear();
+			file = ".html";
+			body = _produceDefaultErrorPage(code);
 		}
 
 		// Add error-specific headers
