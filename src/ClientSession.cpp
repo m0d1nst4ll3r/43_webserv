@@ -1,4 +1,5 @@
 #include "ClientSession.hpp"
+#include "HTTPRequest.hpp"
 #include "WebServer.hpp"
 #include <ctime>
 
@@ -7,17 +8,17 @@ ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& web
 : IOChannel(serverConfig, websiteConfig, epoll),
 	_currentChunkSize(),
 	_currentChunkRead(),
+	_recvOffset(0),
+	_expectedBodyLength(0),
 	_webServer(webServer),
 	_socket(epoll, *this, lsock),
 	_cgiCall(0),
 	_request(0),
 	_recvBuffer(),
-	_recvOffset(0),
 	_sendBuffer(),
 	_sendOffset(0),
 	_state(READING_REQUEST),
 	_lastActivity(std::time(0)),
-	_expectedBodyLength(0),
 	_keepAlive(true),
 	_closeAfterResponse(false)
 {

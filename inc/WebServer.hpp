@@ -2,12 +2,12 @@
 #define WEBSERVER_HPP
 
 #include "ServerConfig.hpp"
+#include "EpollInstance.hpp"
 #include "IOChannel.hpp"
 #include <string>
 #include <vector>
 
 class ListenSocket;
-class EpollInstance;
 class Config;
 class ListenSocket;
 
