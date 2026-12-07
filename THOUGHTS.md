@@ -108,9 +108,7 @@ There should be a cgiRecurseLimit of, for example, 10.
 
 #### Decide what happens when using GET, POST, or DELETE on a symlink
 
-Can use `lstat()` to inspect the link itself and refuse to follow links, or can just use `stat()` or `fstat()` and follow the link.
-
-Following the link should be ok for GET. It's more dangerous for POST and DELETE. Especially DELETE, as it leaves a dangling link (links to nothing).
+`lstat` not allowed -> whatever. Out of scope anyway.
 
 #### Guard against exceptions
 
@@ -233,6 +231,13 @@ Since these are bitmasks, we should probably FIRST handle `EPOLLERR EPOLLHUP` in
 Because the buffer might hold an entire request (or several), and we shouldn't be waiting for something while we have a request sitting in buffer.
 
 The way to do this is that buffer checking (for `\r\n\r\n` etc...) should be its own independent function called both after a `recv` but also after having sent back a full response (without `recv`).
+
+#### Once the program actually runs without bugs, check the evalhub page and go through every step
+
+- Prepare a workflow for defense day. Need to have config and scripts ready, for testing all features and proving every single detail works.
+- Try running siege in advance to test performance
+- Check memory usage (should not keep increasing)
+- Rate limiting might be fucking useless if it ends up fucking with siege - dunno
 
 ## Request parsing thoughts
 

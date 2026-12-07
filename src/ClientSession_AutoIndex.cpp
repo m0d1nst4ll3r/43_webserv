@@ -109,7 +109,7 @@ void	ClientSession::_processGETAutoIndex()
 	std::map<std::string, FileInfo>		files;
 	std::map<std::string, std::time_t>	directories;
 
-	ReadStatus ret = _readDir(_request->getRealTarget(), files, directories);
+	FileStatus ret = _readDir(_request->getRealTarget(), files, directories);
 
 	if (ret == NOEXIST)
 		_startResponse(404);

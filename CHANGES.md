@@ -36,7 +36,7 @@
 
 ### File reading
 
-- Added `_readFile` and `_testFile` functions with `ReadStatus` enum
+- Added `_readFile` and `_testFile` functions with `FileStatus` enum
 
 ### AutoIndex
 

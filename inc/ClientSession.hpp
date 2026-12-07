@@ -28,7 +28,7 @@ enum ClientSessionState
 };
 
 // Used for readFile readDir functions
-enum ReadStatus
+enum FileStatus
 {
 	SUCCESS,	// 200
 	ISFOLDER,	// 403 or 200 (autoindex)
@@ -96,10 +96,10 @@ class ClientSession : public IOChannel
 	void			_processDELETE();
 
 	// File & Dir reading
-	ReadStatus		_testFile(FileDescriptor& fd);
-	ReadStatus		_readFile(const std::string& filepath, std::string& buf);
+	FileStatus		_testFile(FileDescriptor& fd);
+	FileStatus		_readFile(const std::string& filepath, std::string& buf);
 	bool			_getFileInfo(const std::string& filePath, FileInfo& fileInfo, bool& isDir);
-	ReadStatus		_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories);
+	FileStatus		_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories);
 
 	// Directory listing
 	std::string		_buildAutoIndexPage(std::string dirPath, const std::map<std::string, FileInfo>& files, const std::map<std::string, std::time_t> directories);

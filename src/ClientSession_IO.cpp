@@ -5,7 +5,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 
-ReadStatus	ClientSession::_testFile(FileDescriptor& file)
+FileStatus	ClientSession::_testFile(FileDescriptor& file)
 {
 	struct stat info;
 	if (fstat(file.fd, &info))
@@ -19,7 +19,7 @@ ReadStatus	ClientSession::_testFile(FileDescriptor& file)
 	return SUCCESS;
 }
 
-ReadStatus	ClientSession::_readFile(const std::string& filepath, std::string& buf)
+FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& buf)
 {
 	buf.clear();
 
@@ -37,7 +37,7 @@ ReadStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 	}
 
 	// Stat errors
-	ReadStatus	ret = _testFile(file);
+	FileStatus	ret = _testFile(file);
 	if (ret != SUCCESS)
 		return ret;
 
@@ -79,7 +79,7 @@ bool	ClientSession::_getFileInfo(const std::string& filePath, FileInfo& fileInfo
 
 // Reads dir and stores results in files vector
 // Does not include hidden files (files starting with '.')
-ReadStatus	ClientSession::_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories)
+FileStatus	ClientSession::_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories)
 {
 	files.clear();
 	directories.clear();

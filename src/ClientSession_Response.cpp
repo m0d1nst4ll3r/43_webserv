@@ -114,7 +114,7 @@ void	ClientSession::_startResponse(int code, const std::string& target, std::str
 	{
 		// Find error file in config, if any, and read it, if possible
 		file = _getErrorFile(code);
-		ReadStatus	ret = UNKNOWNERR;
+		FileStatus	ret = UNKNOWNERR;
 		if (!file.empty())
 			ret = _readFile(file, body);
 		// Generate default error page

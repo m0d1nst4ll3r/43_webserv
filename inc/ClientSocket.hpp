@@ -4,6 +4,7 @@
 #include "FileDescriptor.hpp"
 #include "IOChannel.hpp"
 #include <string>
+#include <sys/socket.h>
 
 class ClientSession;
 class EpollInstance;

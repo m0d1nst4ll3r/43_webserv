@@ -4,9 +4,11 @@
 #include "ServerConfig.hpp"
 #include <algorithm>
 #include <string>
+#include <cstdio>
 
 void	ClientSession::_processCGI()
 {
+
 }
 
 // Attempt to open and read static file
@@ -14,7 +16,7 @@ void	ClientSession::_processCGI()
 void	ClientSession::_processGET()
 {
 	std::string	body;
-	ReadStatus	ret = _readFile(_request->getRealTarget(), body);
+	FileStatus	ret = _readFile(_request->getRealTarget(), body);
 
 	// 404 Not Found
 	if (ret == NOEXIST)
@@ -36,8 +38,8 @@ void	ClientSession::_processGET()
 		std::string				indexFile;
 		if (config && !config->index.empty())
 			indexFile = config->index;
-		else if (!_websiteConfig.index.empty())
-			indexFile = _websiteConfig.index;
+		else if (!_websiteConfig.index.empty()) // /!\ The entire indexFile block is unfinished: have to prepend root path
+			indexFile = _websiteConfig.index;   // /!\ The full path will have to go to internal redirect function anyway
 		else
 			indexFile = _serverConfig.defaultIndex;
 		// Try to serve index file
@@ -66,6 +68,24 @@ void	ClientSession::_processPOST()
 // Upon success or failure, starts a response
 void	ClientSession::_processDELETE()
 {
+	// Check if deleting files is allowed by location settings
+	; // TODO: NO DIRECTIVE YET IN CONFIG
+
+	// Attempt to delete file
+	FileStatus ret = SUCCESS; // TODO: Make a helper func that attempts unlink and returns FileStatus
+	// 204 No Content (success)
+	if (ret == SUCCESS)
+		_startResponse(204);
+	// 404 Not Found
+	else if (ret == NOEXIST)
+		_startResponse(404);
+	// 403 Forbidden
+	else if (ret == NOPERMS)
+		_startResponse(403);
+	// 500 Internal Server Error
+	else
+		_startResponse(500);
+
 }
 
 void	ClientSession::processRequest()
