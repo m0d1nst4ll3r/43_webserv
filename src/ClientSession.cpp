@@ -310,12 +310,12 @@ bool	ClientSession::_processRequestHeaders()
 			}
 			_expectedBodyLength = length;
 			if (length == 0)
-				_queueCompletedRequest();
+				_completedRequest();
 			else
 				_state = READING_BODY;
 		}
 		else
-			_queueCompletedRequest();
+			_completedRequest();
 	}
 	catch (const std::exception&)
 	{
@@ -338,7 +338,7 @@ bool	ClientSession::_processRequestBody()
 	}
 	if (_request->getBody().size() < _expectedBodyLength)
 		return false;
-	_queueCompletedRequest();
+	_completedRequest();
 	return true;
 }
 
@@ -442,23 +442,21 @@ bool	ClientSession::_processChunkTrailers()
 	if (lineEnd == _recvOffset)
 	{
 		_recvOffset += 2;
-		_queueCompletedRequest();
+		_completedRequest();
 		return true;
 	}
 	_recvOffset = lineEnd + 2;
 	return true;
 }
 
-// Once the request is complete, we push it to _parseRequests, and reinitialize the reading.
-void	ClientSession::_queueCompletedRequest()
+// Once the request is complete, we reinitialize the reading and trigger _processRequest.
+void	ClientSession::_completedRequest()
 {
-	_parsedRequests.push_back(*_request);
-	delete _request;
-	_request = 0;
+	_compactRecvBuffer();
 	_expectedBodyLength = 0;
 	_currentChunkSize = 0;
 	_currentChunkRead = 0;
-	_state = READING_REQUEST;
+	_processRequest();
 }
 
 

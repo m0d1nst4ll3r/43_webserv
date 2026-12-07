@@ -12,7 +12,6 @@
 #include "HTTPRequest.hpp"
 #include "HTTPResponse.hpp"
 #include <ctime>
-#include <deque>
 #include <stdint.h>
 
 class ClientSocket;
@@ -77,7 +76,7 @@ class ClientSession : public IOChannel
 	bool	_processChunkData();
 	bool	_processChunkCRLF();
 	bool	_processChunkTrailers();
-	void	_queueCompletedRequest();
+	void	_completedRequest();
 	void	_compactRecvBuffer();
 	bool	_check_size_recv(std::size_t separator);
 
@@ -93,7 +92,6 @@ class ClientSession : public IOChannel
 	HTTPResponse*		_response;
 	std::string			_recvBuffer;
 	std::size_t			_recvOffset;
-	std::deque<HTTPRequest>	_parsedRequests;
 	std::string			_sendBuffer;
 	size_t				_sendOffset;
 	ClientSessionState	_state;
