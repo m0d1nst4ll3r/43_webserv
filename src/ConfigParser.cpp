@@ -6,7 +6,7 @@
 /*   By: ltourbe <ltourbe@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/23 16:46:25 by ltourbe           #+#    #+#             */
-/*   Updated: 2026/12/03 16:50:57 by ltourbe          ###   ########.fr       */
+/*   Updated: 2026/12/07 17:51:22 by ltourbe          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -350,10 +350,10 @@ std::vector<Config> ConfigParser::parse(const std::string& filename, const Serve
 				checkDuplicate(locationDirectives, "upload_enabled");
 				push_bool(location_config.uploadEnabled, clean_line, "upload_enabled");
 			}
-			else if (isDirective(clean_line, "upload_store"))
+			else if (isDirective(clean_line, "delete_enabled"))
 			{
-				checkDuplicate(locationDirectives, "upload_store");
-				push_string(location_config.uploadStore, clean_line, "upload_store", "location");
+				checkDuplicate(locationDirectives, "delete_enabled");
+				push_bool(location_config.deleteEnabled, clean_line, "delete_enabled");
 			}
 			else if (isDirective(clean_line, "return"))
 			{

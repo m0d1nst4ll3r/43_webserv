@@ -6,7 +6,7 @@
 /*   By: ltourbe <ltourbe@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/27 16:57:44 by ltourbe           #+#    #+#             */
-/*   Updated: 2026/12/03 19:39:43 by ltourbe          ###   ########.fr       */
+/*   Updated: 2026/12/07 17:55:00 by ltourbe          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,11 +47,8 @@ void validate_server_config(const Config& config)
 
 void validate_location_config(const LocationConfig& location)
 {
-	if (location.uploadEnabled && location.uploadStore.empty())
-		throw std::runtime_error("Error: upload_enabled is on but upload_store is missing.");
-
-	if (!location.cgiExtension.empty() && location.cgiExecutable.empty())
-		throw std::runtime_error("Error: cgi_extension is set but cgi_path is missing.");
+	if (location.autoindex && !location.index.empty())
+		throw std::runtime_error("Error: if autoindex is set, no index possible.");
 
 	if (location.cgiExtension.empty() && !location.cgiExecutable.empty())
 		throw std::runtime_error("Error: cgi_path is set but cgi_extension is missing.");

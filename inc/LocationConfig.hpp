@@ -6,7 +6,7 @@
 /*   By: ltourbe <ltourbe@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/22 18:45:53 by ltourbe           #+#    #+#             */
-/*   Updated: 2026/10/28 18:54:55 by ltourbe          ###   ########.fr       */
+/*   Updated: 2026/12/07 17:50:36 by ltourbe          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,7 +35,8 @@ class LocationConfig
 		std::string index;
 
 		bool uploadEnabled;
-		std::string uploadStore;
+
+		bool deleteEnabled;
 
 		std::string cgiExtension;
 		std::string cgiExecutable;
