@@ -5,12 +5,13 @@
 
 // WIP - No WebsiteConfig class yet
 ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll, WebServer& webServer, ListenSocket& lsock)
-: IOChannel(serverConfig, websiteConfig, epoll),
+: IOChannel(serverConfig, epoll),
 	_currentChunkSize(),
 	_currentChunkRead(),
 	_recvOffset(0),
 	_expectedBodyLength(0),
 	_webServer(webServer),
+	_websiteConfig(websiteConfig),
 	_socket(epoll, *this, lsock),
 	_cgiCall(0),
 	_request(0),

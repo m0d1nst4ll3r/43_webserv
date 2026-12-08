@@ -9,8 +9,12 @@
 void	ClientSession::_processCGI()
 {
 	// Test whether file exists/can be read/is a regular file
+	// This is not definitive proof of success (file might change before execve)
 	FileStatus ret = _testFile(_request->getRealTarget());
 
+	// NOTE : TEST IF FILE IS EXECUTABLE, BUT ONLY IF LOCATION GIVES
+	// NO EXECUTABLE BIN
+	// AND IF IT DOES, ALSO TEST THAT THE EXECUTABLE BIN IS EXECUTABLEEE
 	if (ret != SUCCESS)
 	{
 		if (ret == NOEXIST)
@@ -22,10 +26,13 @@ void	ClientSession::_processCGI()
 	}
 	else
 	{
-		// Create CGICall object
-		// The object will create pipes and handle everything
-		// State will swap to WRITING_CGI
-		;
+		// Swap state
+		_state = WRITING_CGI;
+		// Unregister epoll
+		_socket.setNone();
+		// Create CGICall object: it will create pipes and handle everything
+		_cgiCall = new CGICall(); // Decide what the constructor takes
+		; // Need to tell server this object exists
 	}
 }
 

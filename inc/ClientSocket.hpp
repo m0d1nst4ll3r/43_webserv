@@ -52,6 +52,7 @@ class ClientSocket
 	// Epoll methods
 	void	setRecv();
 	void	setSend();
+	void	setNone();
 
 	// Getter
 	int getFd() const;

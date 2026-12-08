@@ -94,7 +94,7 @@ std::string		ClientSession::_produceDefaultErrorPage(int code)
 	// Produce page
 	std::string	errorPage = "<html>\n<head><title>" + errorStr + "</title></head>\n";
 	errorPage.append("<body>\n<center><h1>" + errorStr + "</h1></center>\n");
-	errorPage.append("<hr><center>webserv/1.0</center>\n</body>\n</html>");
+	errorPage.append("<hr><center>" + _serverConfig.serverSoftware + "</center>\n</body>\n</html>");
 
 	return errorPage;
 }

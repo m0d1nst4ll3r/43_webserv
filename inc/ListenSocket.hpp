@@ -45,6 +45,7 @@ class ListenSocket : public IOChannel
 	private:
 
 	WebServer&		_webServer;
+	const Config&	_websiteConfig;
 	std::string		_interface;
 	int				_port;
 	FileDescriptor	_sockfd;

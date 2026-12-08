@@ -134,3 +134,8 @@ bool	WebServer::isListening() const
 {
 	return _listening;
 }
+
+void	WebServer::setStop()
+{
+	gServerRunning = true;
+}

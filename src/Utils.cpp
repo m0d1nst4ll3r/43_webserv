@@ -1,6 +1,7 @@
 #include "Utils.hpp"
 #include <string>
 #include <stdexcept>
+#include <algorithm>
 
 void validate_semicolon(const std::string& line, const std::string& name)
 {
@@ -41,6 +42,13 @@ void validate_location_config(const LocationConfig& location)
 
 	if (location.cgiExtension.empty() && !location.cgiExecutable.empty())
 		throw std::runtime_error("Error: cgi_path is set but cgi_extension is missing.");
+}
+
+std::string	toUpper(const std::string& str)
+{
+	std::string	tmp(str);
+	std::transform(tmp.begin(), tmp.end(), tmp.begin(), ::toupper);
+	return tmp;
 }
 
 unsigned char	htod(unsigned char c)

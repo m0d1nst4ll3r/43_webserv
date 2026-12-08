@@ -6,7 +6,6 @@
 
 class EpollInstance;
 class ServerConfig;
-class Config;
 
 // Interface class for ListenSocket, ClientSession, CGICall
 //
@@ -25,10 +24,9 @@ class IOChannel
 
 	protected:
 
-	IOChannel(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll);
+	IOChannel(const ServerConfig& serverConfig, EpollInstance& epoll);
 
 	const ServerConfig&	_serverConfig;
-	const Config&		_websiteConfig;
 	EpollInstance&		_epoll;
 	bool				_pendingDelete;
 

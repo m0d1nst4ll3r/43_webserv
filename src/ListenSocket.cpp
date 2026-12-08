@@ -89,8 +89,9 @@ namespace
 
 //ListenSocket::ListenSocket(const ServerConfig& serverConfig, const WebsiteConfig& websiteConfig, EpollInstance& epoll, const std::string& interface, int port);
 ListenSocket::ListenSocket(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll, WebServer& WebServer, const std::string& interface, int port)
-: IOChannel(serverConfig, websiteConfig, epoll),
+: IOChannel(serverConfig, epoll),
 	_webServer(WebServer),
+	_websiteConfig(websiteConfig),
 	_interface(interface.empty() ? "0.0.0.0" : interface),
 	_port(port),
 	_sockfd(createSocket(port, interface))

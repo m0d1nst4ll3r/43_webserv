@@ -31,6 +31,9 @@ class WebServer
 	// Getter
 	bool	isListening() const;
 
+	// Used in case of CGI child failure
+	void	setStop();
+
 	private:
 
 	// WebServer object cannot be copied

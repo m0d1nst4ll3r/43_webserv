@@ -31,12 +31,13 @@ class HTTPRequest
 	HTTPRequest(const HTTPRequest& toCopy);
 	HTTPRequest& operator=(const HTTPRequest& op);
 
-	std::string	getMethod() const;
-	std::string	getTarget() const;
-	std::string	getRealTarget() const;
-	std::string	getQuery() const;
-	std::string	getProtocol() const;
-	std::string	getBody() const;
+	const std::string&	getMethod() const;
+	const std::string&	getTarget() const;
+	const std::string&	getRealTarget() const;
+	const std::string&	getQuery() const;
+	const std::string&	getProtocol() const;
+	const std::string&	getBody() const;
+	const std::map<std::string, std::string>&	getHeaders() const;
 	void		appendBody(const std::string& data);
 	bool		hasHeader(const std::string& name) const;
 	std::string	getHeader(const std::string& name) const;

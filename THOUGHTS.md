@@ -20,22 +20,6 @@ If we don't do this, the other choice is to allocate a new request object with s
 
 This helps to debug and figure out what goes wrong and where.
 
-#### Implement `index off` directive
-
-So that directory listing has a chance to do anything.
-
-Right now no `location` block `index` -> defer to `server` block `index`.
-
-No `server` block `index` -> use default `index.html` (ServerConfig) file.
-
-`index.html` file (or other index file) not found? An internal redirect happened, so 403 or 404.
-
-Hence directory listing _never happens_ since an index file/internal redirect will always happen.
-
-`index off` turns off index file fetching.
-
-OR... we can say index file does NOT redirect and if not found, just goes to directory listing. This is the way it works now.
-
 #### Make index file do an internal redirect
 
 This is apparently the way nginx does it and we will have to do internal redirects for CGI anyway so might as well do it right.
@@ -185,6 +169,8 @@ Check LocationParser.cpp too.
 We have enums outside of namespaces. Would be good to give them a namespace so as to avoid macro collisions.
 
 Check which includes are useless. Some header files have includes needed for their cpp files but this isn't how it should be done. A cpp should have its own includes, it should not depend on its hpp's includes. Example file: Config.hpp (vscode shows useless includes in grey).
+
+Check which c system calls do not have `::`
 
 #### Handle recv 0 return
 

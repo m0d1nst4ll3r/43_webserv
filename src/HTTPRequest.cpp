@@ -50,34 +50,39 @@ HTTPRequest& HTTPRequest::operator=(const HTTPRequest& op)
 	return *this;
 }
 
-std::string	HTTPRequest::getMethod() const
+const std::string&	HTTPRequest::getMethod() const
 {
 	return _method;
 }
 
-std::string	HTTPRequest::getTarget() const
+const std::string&	HTTPRequest::getTarget() const
 {
 	return _target;
 }
 
-std::string	HTTPRequest::getRealTarget() const
+const std::string&	HTTPRequest::getRealTarget() const
 {
 	return _realTarget;
 }
 
-std::string	HTTPRequest::getQuery() const
+const std::string&	HTTPRequest::getQuery() const
 {
 	return _query;
 }
 
-std::string	HTTPRequest::getProtocol() const
+const std::string&	HTTPRequest::getProtocol() const
 {
 	return _protocol;
 }
 
-std::string	HTTPRequest::getBody() const
+const std::string&	HTTPRequest::getBody() const
 {
 	return _body;
+}
+
+const std::map<std::string, std::string>&	HTTPRequest::getHeaders() const
+{
+	return _headers;
 }
 
 void HTTPRequest::appendBody(const std::string& data)

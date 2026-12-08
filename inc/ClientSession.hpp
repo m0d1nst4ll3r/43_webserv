@@ -132,6 +132,7 @@ class ClientSession : public IOChannel
 	std::size_t			_recvOffset;
 	size_t				_expectedBodyLength;
 	WebServer&			_webServer;
+	const Config&		_websiteConfig;
 	ClientSocket		_socket;
 	CGICall*			_cgiCall;
 	HTTPRequest*		_request;

@@ -76,6 +76,12 @@ void	ClientSocket::setSend()
 	_epoll->mod(_sockfd.fd, &_clientSession, EPOLLOUT);
 }
 
+// Change epoll events to reflect CGI mode (waiting)
+void	ClientSocket::setNone()
+{
+	_epoll->mod(_sockfd.fd, &_clientSession, 0);
+}
+
 int	ClientSocket::getFd() const
 {
 	return _sockfd.fd;

@@ -26,10 +26,12 @@ struct ServerConfig
 	std::vector<std::string>			defaultMethods;	// In the absence of any location
 	std::vector<std::string>			serverProtocols;// What protocols the server accepts
 	std::vector<std::string>			serverMethods;	// What methods the server accepts
+	std::vector<std::string>			cgiBaseEnv;		// What to put in cgi base environment
 	std::map<int, std::string>			codeStrings;	// 200 -> "OK", etc...
 	std::map<std::string, std::string>	contentTypes;	// "txt" -> "text/plain", etc...
 	std::string							defaultType;	// For non-recognized extensions
 	std::string							defaultIndex;	// Default index page if directive absent
+	std::string							serverSoftware;	// This server app name
 
 	ServerConfig()
 	:	keepAliveTime(10),
@@ -48,7 +50,8 @@ struct ServerConfig
 		CGIResponseMaxLength(64000000),
 		fileMaxLength(500000000),
 		defaultType("application/octet-stream"),
-		defaultIndex("index.html")
+		defaultIndex("index.html"),
+		serverSoftware("webserv/1.0")
 	{
 		serverProtocols.push_back("HTTP/1.1");
 		serverProtocols.push_back("HTTP/1.0");
@@ -127,6 +130,8 @@ struct ServerConfig
 		contentTypes["jpeg"] = "image/jpeg";
 		contentTypes["gif"] = "image/gif";
 		contentTypes["pdf"] = "application/pdf";
+		cgiBaseEnv.push_back("PATH=/usr/local/bin:/usr/bin:/bin");
+		cgiBaseEnv.push_back("LANG=C.UTF-8");
 	}
 };
 
