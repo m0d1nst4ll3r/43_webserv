@@ -2,9 +2,16 @@
 #include "HTTPRequest.hpp"
 #include "Config.hpp"
 #include "ServerConfig.hpp"
+#include "Utils.hpp"
 #include <algorithm>
 #include <string>
 #include <cstdio>
+#include <sys/stat.h>
+#include <fstream>
+#include <sstream>
+#include <ctime>
+#include <fcntl.h>
+#include <unistd.h>
 
 void	ClientSession::_processCGI()
 {
@@ -76,12 +83,109 @@ void	ClientSession::_processGET()
 	}
 }
 
+void	ClientSession::_postFileAlreadyExist(const std::string& filePath, const std::string& body)
+{
+	std::string tmp;
+	int	counter = 0;
+	int fd;
+
+	while (true)
+	{
+		std::ostringstream oss;
+		oss << filePath << "." << counter << ".tmp";
+		tmp = oss.str();
+
+		fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0644);
+
+		if (fd != -1)
+			break;
+		if (errno != EEXIST)
+		{
+			_startResponse(500);
+			return ;
+		}
+		counter++;
+	}
+
+	if (writeFile(fd, body))
+	{
+		unlink(tmp.c_str());
+		_startResponse(500);
+		return ;
+	}
+	int	ret = rename(tmp.c_str(), filePath.c_str());
+	if (ret == -1)
+	{
+		unlink(tmp.c_str());
+		_startResponse(500);
+		return ;
+	}
+	_startResponse(204);
+}
+
 // Attempt to open and write static file
 // Upon success or failure, starts a response
 void	ClientSession::_processPOST()
 {
-}
+	
+	FileStatus	ret = _testFilePost(_request->getRealTarget());
 
+	// 500 Internal Server Error
+	if (ret == UNKNOWNERR)
+		_startResponse(500);
+	// 403 Forbidden
+	else if (ret == NOREG || ret == NOPERMS)
+		_startResponse(403);
+	// 404 Not Found
+	else if (ret == NOEXIST)
+		_startResponse(404);
+	else
+	{
+		const LocationConfig*	config = _request->getConfig();
+		std::string				filePath = _request->getRealTarget();
+		std::string				body = _request->getBody();
+		std::string				target = _request->getTarget();
+		// Check if upload is enabled for this location
+		if (!config->uploadEnabled)
+		{
+			_startResponse(403);
+			return ;
+		}
+
+		int	fd;
+		
+		fd = open(filePath.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0644);
+		// File doesn't exist so we can create it and write into it
+		if (fd != -1)
+		{
+			if (writeFile(fd, body))
+			{
+				unlink(filePath.c_str());
+				_startResponse(500);
+				return ;
+			}
+			_startResponse(201, target);
+			return;
+		}
+		// File already exist so we create a temporay one.
+		// If everything OK, we remplace the already existing file content by the temporary one.
+		else if (errno == EEXIST)
+		{
+			_postFileAlreadyExist(filePath, body);
+			return ;
+		}
+		else if (errno == EACCES)
+		{
+			_startResponse(403);
+			return;
+		}
+		else
+		{
+			_startResponse(500);
+			return ;
+		}
+	}
+}
 // Attempt to unlink static file
 // Upon success or failure, starts a response
 void	ClientSession::_processDELETE()

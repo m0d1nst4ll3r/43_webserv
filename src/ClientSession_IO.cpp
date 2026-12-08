@@ -6,6 +6,42 @@
 #include <sys/stat.h>
 #include <cerrno>
 
+
+FileStatus	ClientSession::_testFilePost(const std::string& filePath)
+{
+	struct stat info;
+	std::size_t	filename = filePath.find_last_of('/');
+	std::string	parent = filePath.substr(0, filename);
+
+	// Check parent directory
+	if (stat(parent.c_str(), &info) == -1)
+	{
+		if (errno == ENOENT)
+			return NOEXIST;
+		if (errno == EACCES)
+			return NOPERMS;
+		return UNKNOWNERR;
+	}
+	// Check if it's a directory
+	if (!S_ISDIR(info.st_mode))
+		return NOREG;
+
+	// Check target if it already exists
+	if (stat(filePath.c_str(), &info) == 0)
+	{
+		if (!S_ISREG(info.st_mode))
+			return NOREG;
+	}
+	else
+	{
+		if (errno == EACCES)
+			return NOPERMS;
+		if (errno != ENOENT)
+			return UNKNOWNERR;
+	}
+	return SUCCESS;
+}
+
 FileStatus	ClientSession::_testFile(const std::string& filePath)
 {
 	struct stat info;

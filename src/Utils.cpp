@@ -1,6 +1,9 @@
 #include "Utils.hpp"
 #include <string>
 #include <stdexcept>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
 
 void validate_semicolon(const std::string& line, const std::string& name)
 {
@@ -50,4 +53,28 @@ unsigned char	htod(unsigned char c)
 	if (c >= 'a' && c <= 'f')
 		return c - 'a' + 10;
 	return c - 'A' + 10;
+}
+
+int	writeFile(int fd, const std::string& body)
+{
+	std::size_t totalWritten = 0;
+
+	while (totalWritten < body.size())
+	{
+		ssize_t ret = write(fd, body.data() + totalWritten,
+			body.size() - totalWritten);
+
+		if (ret == -1 && errno == EINTR)
+			continue ;
+		if (ret <= 0)
+		{
+			close(fd);
+			return (1);
+		}
+
+		totalWritten += ret;
+	}
+
+	close(fd);
+	return (0);
 }
