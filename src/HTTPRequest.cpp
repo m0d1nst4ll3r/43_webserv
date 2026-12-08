@@ -90,7 +90,7 @@ bool	HTTPRequest::hasHeader(const std::string& name) const
 	return _headers.find(name) != _headers.end();
 }
 
-const std::string& HTTPRequest::getHeader(const std::string& name) const
+std::string	HTTPRequest::getHeader(const std::string& name) const
 {
 	static const std::string empty;
 
@@ -101,14 +101,6 @@ const std::string& HTTPRequest::getHeader(const std::string& name) const
 		return empty;
 
 	return it->second;
-}
-
-std::string	HTTPRequest::operator[](const std::string& key) const
-{
-	std::map<std::string, std::string>::const_iterator it = _headers.find(key);
-	if (it != _headers.end())
-		return it->second;
-	return "";
 }
 
 const LocationConfig*	HTTPRequest::getConfig() const

@@ -4,9 +4,9 @@ Some of this stuff might have started being worked on on other branches.
 
 #### Decide if we keep ReceiveStatus and ReceiveResult in ClientSession
 
-#### Change operator[] overload in Request
+Yes, for now. Just too lazy to hunt and change all that would need changing.
 
-Useless. hasHeader is good but a better function would directly return iterator.
+Same thing for the way we access headers in HTTPRequest.
 
 #### Make HTTPRequest attributes public
 

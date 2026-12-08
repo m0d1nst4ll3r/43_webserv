@@ -39,8 +39,7 @@ class HTTPRequest
 	std::string	getBody() const;
 	void		appendBody(const std::string& data);
 	bool		hasHeader(const std::string& name) const;
-	const std::string& getHeader(const std::string& name) const;
-	std::string	operator[](const std::string& key) const;
+	std::string	getHeader(const std::string& name) const;
 
 	const LocationConfig*	getConfig() const;
 
