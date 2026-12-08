@@ -190,6 +190,15 @@ Check which includes are useless. Some header files have includes needed for the
 
 Haven't decided how yet.
 
+Line 17 in ClientSession_Epoll.
+
+```
+else if (result.status == ClientSocket::RECEIVE_CLOSED)
+			_pendingDelete = true;
+```
+
+For now we close the session entirely, which is very bad.
+
 #### Request reading should check size limit for BOTH request line AND header fields
 
 Check how long the first line is, before the first \r\n. If it is too large, error 414.

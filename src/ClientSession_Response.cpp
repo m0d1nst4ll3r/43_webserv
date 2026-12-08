@@ -7,7 +7,6 @@
 #include <string>
 #include <map>
 #include <vector>
-#include <algorithm>
 
 std::string	ClientSession::_getContentType(const std::string& file)
 {
@@ -15,7 +14,7 @@ std::string	ClientSession::_getContentType(const std::string& file)
 	size_t		dotPos = file.find_last_of('.');
 	if (dotPos != std::string::npos)
 		fileExt = file.substr(dotPos + 1);
-	std::map<std::string, std::string>::const_iterator it = find(_serverConfig.contentTypes.begin(), _serverConfig.contentTypes.end(), fileExt);
+	std::map<std::string, std::string>::const_iterator it = _serverConfig.contentTypes.find(fileExt);
 	if (it != _serverConfig.contentTypes.end())
 		return it->second;
 	return _serverConfig.defaultType;
@@ -33,7 +32,7 @@ std::string	ClientSession::_produceResponse(const std::string& protocol, int cod
 	// Status code
 	response.append(' ' + toString(code));
 	// Description
-	std::map<int, std::string>::const_iterator isit = find(_serverConfig.codeStrings.begin(), _serverConfig.codeStrings.end(), code);
+	std::map<int, std::string>::const_iterator isit = _serverConfig.codeStrings.find(code);
 	if (isit != _serverConfig.codeStrings.end())
 		response.append(' ' + isit->second);
 	// Newline
@@ -63,8 +62,7 @@ std::string	ClientSession::_produceResponse(const std::string& protocol, int cod
 
 std::string	ClientSession::_getErrorFile(int code)
 {
-	std::map<int, std::string>::const_iterator	it;
-	it = find(_websiteConfig.errorPages.begin(), _websiteConfig.errorPages.end(), code);
+	std::map<int, std::string>::const_iterator	it = _websiteConfig.errorPages.find(code);
 	if (it != _websiteConfig.errorPages.end())
 		return it->second;
 	return "";
@@ -89,7 +87,7 @@ std::string		ClientSession::_produceDefaultErrorPage(int code)
 {
 	// Produce error string e.g "404 Not Found"
 	std::string	errorStr = toString(code);
-	std::map<int, std::string>::const_iterator it = find(_serverConfig.codeStrings.begin(), _serverConfig.codeStrings.end(), code);
+	std::map<int, std::string>::const_iterator it = _serverConfig.codeStrings.find(code);
 	if (it != _serverConfig.codeStrings.end())
 		errorStr.append(' ' + it->second);
 

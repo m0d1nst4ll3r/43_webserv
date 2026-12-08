@@ -26,7 +26,7 @@ class HTTPRequest
 	public:
 
 	// Construct from input - will throw for any bad input (custom exception)
-	HTTPRequest(const std::string& input);
+	HTTPRequest();
 	~HTTPRequest();
 	HTTPRequest(const HTTPRequest& toCopy);
 	HTTPRequest& operator=(const HTTPRequest& op);

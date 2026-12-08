@@ -116,16 +116,16 @@ void	ClientSession::_processRequest()
 	std::vector<std::string>	allowedMethods(config ? config->allowedMethods : _serverConfig.defaultMethods);
 	std::string					method = _request->getMethod();
 	// Check if protocol version is handled by server
-	if (find(_serverConfig.serverProtocols.begin(), _serverConfig.serverProtocols.end(), _request->getProtocol()) == _serverConfig.serverProtocols.end())
+	if (std::find(_serverConfig.serverProtocols.begin(), _serverConfig.serverProtocols.end(), _request->getProtocol()) == _serverConfig.serverProtocols.end())
 		_startResponse(505);
 	// Check if method is handled by server
-	else if (find(_serverConfig.serverMethods.begin(), _serverConfig.serverMethods.end(), method) == _serverConfig.serverMethods.end())
+	else if (std::find(_serverConfig.serverMethods.begin(), _serverConfig.serverMethods.end(), method) == _serverConfig.serverMethods.end())
 		_startResponse(501);
 	// Check if location is a redirect
 	else if (config && config->redirectCode)
 		_startResponse(config->redirectCode, config->redirect);
 	// Check if method is allowed by location
-	else if (find(allowedMethods.begin(), allowedMethods.end(), method) == allowedMethods.end())
+	else if (std::find(allowedMethods.begin(), allowedMethods.end(), method) == allowedMethods.end())
 		_startResponse(405);
 	else
 	{

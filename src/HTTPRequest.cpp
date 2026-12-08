@@ -6,24 +6,16 @@
 #include <map>
 #include <cctype>
 
-// WIP
-HTTPRequest::HTTPRequest(const std::string& input)
+HTTPRequest::HTTPRequest()
 : _method(),
 	_target(),
+	_realTarget(),
+	_query(),
 	_protocol(),
 	_headers(),
 	_body(),
 	_config()
 {
-	(void)input;
-	// Parsing code to fill method (GET), path (/), protocol (HTTP/1.1) and headers
-	// Input has to be exactly:
-	// "METHOD PATH PROTOCOL"		Only one space allowed (2 total)
-	// "KEY1: VALUE1"				Multiple spaces/tabs allowed (before or after VALUE) -> should trim spaces/tabs around VALUE
-	// ...							No spaces in KEY
-	// "KEYn: VALUEn"				Any character is possible inside VALUE
-	// ""							(empty line)
-	// Any exception to these rules should throw an..... exception
 }
 
 HTTPRequest::~HTTPRequest()
@@ -33,9 +25,12 @@ HTTPRequest::~HTTPRequest()
 HTTPRequest::HTTPRequest(const HTTPRequest& toCopy)
 : _method(toCopy._method),
 	_target(toCopy._target),
+	_realTarget(toCopy._realTarget),
+	_query(toCopy._query),
 	_protocol(toCopy._protocol),
 	_headers(toCopy._headers),
-	_body(toCopy._body)
+	_body(toCopy._body),
+	_config(toCopy._config)
 {
 }
 
@@ -45,9 +40,12 @@ HTTPRequest& HTTPRequest::operator=(const HTTPRequest& op)
 	{
 		_method = op._method;
 		_target = op._target;
+		_realTarget = op._realTarget;
+		_query = op._query;
 		_protocol = op._protocol;
 		_headers = op._headers;
 		_body = op._body;
+		_config = op._config;
 	}
 	return *this;
 }
@@ -64,7 +62,7 @@ std::string	HTTPRequest::getTarget() const
 
 std::string	HTTPRequest::getRealTarget() const
 {
-	return _target;
+	return _realTarget;
 }
 
 std::string	HTTPRequest::getQuery() const

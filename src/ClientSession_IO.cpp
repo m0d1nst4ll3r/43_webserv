@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <cerrno>
 
 FileStatus	ClientSession::_testFile(const std::string& filePath)
 {
@@ -14,7 +15,7 @@ FileStatus	ClientSession::_testFile(const std::string& filePath)
 		return ISFOLDER;
 	if (!S_ISREG(info.st_mode))
 		return NOREG;
-	if (info.st_size > _serverConfig.fileMaxLength)
+	if (info.st_size > static_cast<off_t>(_serverConfig.fileMaxLength))
 		return TOOBIG;
 	return SUCCESS;
 }
@@ -28,7 +29,7 @@ FileStatus	ClientSession::_testFile(FileDescriptor& file)
 		return ISFOLDER;
 	if (!S_ISREG(info.st_mode))
 		return NOREG;
-	if (info.st_size > _serverConfig.fileMaxLength)
+	if (info.st_size > static_cast<off_t>(_serverConfig.fileMaxLength))
 		return TOOBIG;
 	return SUCCESS;
 }

@@ -5,7 +5,8 @@ CFILES		= main.cpp \
 			  ClientSession_AutoIndex.cpp \
 			  ClientSession_Epoll.cpp \
 			  ClientSession_IO.cpp \
-			  ClientSession_Request.cpp \
+			  ClientSession_RequestProcessing.cpp \
+			  ClientSession_RequestParsing.cpp \
 			  ClientSession_Response.cpp \
 			  ClientSocket.cpp\
 			  EpollInstance.cpp \

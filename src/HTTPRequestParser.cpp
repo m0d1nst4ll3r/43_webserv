@@ -147,7 +147,7 @@ void	HTTPRequestParser::_requestline_parser(const std::string& line)
 		throw std::runtime_error("Error: invalid HTTP version in request-line.");
 
 	_request._method = method;
-	_request._path = target;
+	_request._target = target;
 	_request._query = query;
 	_request._protocol = protocol;
 }
