@@ -186,15 +186,52 @@ void	ClientSession::_processPOST()
 		}
 	}
 }
+
+FileStatus	ClientSession::_fileDelete()
+{
+	struct stat	info;
+	std::string	realTarget = _request->getRealTarget();
+	
+	if (stat(realTarget.c_str(), &info) == -1)
+	{
+		if (errno == ENOENT)
+			return NOEXIST;
+		if (errno == EACCES)
+			return NOPERMS;
+		return UNKNOWNERR;
+	}
+	// Check if it's a directory, prevent from deleting root too
+	if (!S_ISREG(info.st_mode))
+		return NOREG;
+
+	int ret = unlink(realTarget.c_str());
+
+	// Delete correctly done
+	if (ret == 0)
+		return SUCCESS;
+	// Access refused || Non autorized operation
+	if (errno == EACCES || errno == EPERM)
+		return NOPERMS;
+	// Other error
+	return UNKNOWNERR;
+	
+}
+
 // Attempt to unlink static file
 // Upon success or failure, starts a response
 void	ClientSession::_processDELETE()
 {
-	// Check if deleting files is allowed by location settings
-	; // TODO: NO DIRECTIVE YET IN CONFIG
+	const LocationConfig*	config = _request->getConfig();
+
+	// Check if delete is enabled for this location
+	if (!config->deleteEnabled)
+	{
+		_startResponse(403);
+		return ;
+	}
 
 	// Attempt to delete file
-	FileStatus ret = SUCCESS; // TODO: Make a helper func that attempts unlink and returns FileStatus
+	FileStatus ret = _fileDelete();
 	// 204 No Content (success)
 	if (ret == SUCCESS)
 		_startResponse(204);
@@ -202,7 +239,7 @@ void	ClientSession::_processDELETE()
 	else if (ret == NOEXIST)
 		_startResponse(404);
 	// 403 Forbidden
-	else if (ret == NOPERMS)
+	else if (ret == NOPERMS || ret == ISFOLDER || ret == NOREG)
 		_startResponse(403);
 	// 500 Internal Server Error
 	else

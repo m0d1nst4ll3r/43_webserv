@@ -106,6 +106,7 @@ class ClientSession : public IOChannel
 	void			_processGET();
 	void			_processPOST();
 	void			_postFileAlreadyExist(const std::string& filePath, const std::string& body);
+	FileStatus		_fileDelete();
 	void			_processDELETE();
 	void			_processRequest();
 
