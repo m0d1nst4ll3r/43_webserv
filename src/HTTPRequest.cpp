@@ -136,7 +136,7 @@ bool	HTTPRequest::_decodePercent(std::string& s)
 	{
 		if (*it == '%')
 		{
-			val = htod(*(it + 1)) * 16 + htod(*(it + 2));
+			val = toHexDigit(*(it + 1)) * 16 + toHexDigit(*(it + 2));
 			if (!val || val == '/')
 				return false;
 			res.push_back(val);

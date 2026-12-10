@@ -2,6 +2,7 @@
 #include "ClientSocket.hpp"
 #include "ListenSocket.hpp"
 #include "EpollInstance.hpp"
+#include "Utils.hpp"
 #include <stdexcept>
 #include <cerrno>
 #include <cstring> // strerror
@@ -9,25 +10,27 @@
 #include <fcntl.h> // fcntl
 #include <sys/socket.h>
 #include <sys/types.h> // send, recv
+#include <arpa/inet.h>
 #include <string>
 
 // Construct by calling accept() on listen socket
 // Also set new socket to O_NONBLOCK and O_CLOEXEC (accept4() is not an allowed function)
 // This might throw if ListenSocket has no pending connection, which is possible even with polling
 ClientSocket::ClientSocket(EpollInstance& epoll, ClientSession& clientSession, ListenSocket& lsock)
-: _epoll(&epoll), _clientSession(clientSession), _clientAddr(), _addrLen(sizeof(_clientAddr)),
+: _epoll(&epoll),
+	_clientSession(clientSession),
+	_clientAddr(),
+	_addrLen(sizeof(_clientAddr)),
 	_sockfd(lsock.accept(reinterpret_cast<sockaddr*>(&_clientAddr), &_addrLen))
 {
 	// Set socket to O_NONBLOCK O_CLOEXEC
-	if (fcntl(_sockfd.fd, F_SETFL, O_NONBLOCK | O_CLOEXEC))
-		throw std::runtime_error("fcntl failed: " + std::string(std::strerror(errno)));
+	fdAddFlags(_sockfd.fd, O_NONBLOCK | O_CLOEXEC);
 	// Add socket to epoll (can throw)
 	_epoll->add(_sockfd.fd, &_clientSession, EPOLLIN);
 }
 
 ClientSocket::~ClientSocket()
 {
-	_epoll->del(_sockfd.fd);
 }
 
 // Calls a single send()
@@ -85,4 +88,20 @@ void	ClientSocket::setNone()
 int	ClientSocket::getFd() const
 {
 	return _sockfd.fd;
+}
+
+std::string	ClientSocket::getIPAddress() const
+{
+	if (_clientAddr.ss_family == AF_INET)
+	{
+		const sockaddr_in* addr = reinterpret_cast<const sockaddr_in*>(&_clientAddr);
+        return formatIPv4(addr->sin_addr);
+
+	}
+	else if (_clientAddr.ss_family == AF_INET6)
+	{
+		const sockaddr_in6* addr = reinterpret_cast<const sockaddr_in6*>(&_clientAddr);
+        return formatIPv6(addr->sin6_addr);
+	}
+	return "";
 }

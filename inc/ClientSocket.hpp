@@ -55,7 +55,8 @@ class ClientSocket
 	void	setNone();
 
 	// Getter
-	int getFd() const;
+	int 		getFd() const;
+	std::string	getIPAddress() const;
 
 	private:
 

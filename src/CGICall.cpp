@@ -4,41 +4,58 @@
 #include "ServerConfig.hpp"
 #include "EpollInstance.hpp"
 #include "WebServer.hpp"
+#include "ClientSession.hpp"
 #include "Utils.hpp"
 #include <unistd.h>
 #include <stdexcept>
 #include <string>
 #include <algorithm>
 #include <sys/epoll.h>
+#include <sys/wait.h>
+#include <fcntl.h>
+#include <stdexcept>
+#include <cerrno>
+#include <cstring>
+#include <signal.h>
 
-namespace
-{
-}
-
-CGICall::CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollInstance& epoll, const HTTPRequest& request,
+CGICall::CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollInstance& epoll,
+	ClientSession& clientSession, const HTTPRequest& request,
 	const std::string& scriptPath, const std::string& binPath,
 	const std::string& serverName, int serverPort, const std::string& clientAddr)
 : IOChannel(serverConfig, epoll),
 	_writePipe(),
 	_readPipe(),
+	_pid(),
 	_sendBuffer(request.getBody()),
 	_sendOffset(),
-	_recvBuffer()
+	_recvBuffer(),
+	_state(WRITING),
+	_doneReading(false),
+	_childExited(false),
+	_startTime(std::time(0)),
+	_clientSession(clientSession)
 {
-	// Pipes have been created in initializer list
+	// Pipes have been created in initializer list, set their flags
+	fdAddFlags(_writePipe.writeEnd(), O_NONBLOCK | O_CLOEXEC);
+	fdAddFlags(_readPipe.readEnd(), O_NONBLOCK | O_CLOEXEC);
+	// Child assumes its pipe ends are blocking
+	fdAddFlags(_writePipe.readEnd(), O_CLOEXEC);
+	fdAddFlags(_readPipe.writeEnd(), O_CLOEXEC);
 	// Fork
-	; // Where to stock pid? haaaaaaaa
-	if () // child
+	_pid = ::fork();
+	if (_pid == -1)
+		throw std::runtime_error("fork failed: " + std::string(std::strerror(errno)));
+	if (_pid == 0) // child
 	{
 		// Dup pipe ends to stdin/stdout
 		::dup2(_writePipe.readEnd(), STDIN_FILENO);
 		::dup2(_readPipe.writeEnd(), STDOUT_FILENO);
 		// Build envp
 		std::vector<std::string>	env = _buildEnv(serverConfig, request, serverName, serverPort, clientAddr);
-		std::vector<char*>	cenv = _transformToCharP(env);
+		std::vector<char*>			cenv = _transformToCharP(env);
 		// Build argv
 		std::vector<std::string>	args;
-		std::vector<char*>	cargs = _transformToCharP(args);
+		std::vector<char*>			cargs = _transformToCharP(args);
 		if (!binPath.empty())
 			args.push_back(binPath);
 		args.push_back(scriptPath);
@@ -62,19 +79,133 @@ CGICall::CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollIn
 
 CGICall::~CGICall()
 {
-	// Should not need anything here
+}
+
+void	CGICall::checkTimers(std::time_t now)
+{
+	// First, check timers
+	// Timed out
+	if ((_state == READING || _state == WRITING) && now - _startTime > _serverConfig.cgiExecutionTime)
+		_cgiError(504);
+	// SIGTERM did not work
+	else if (_state == TERM && now - _startTime > _serverConfig.cgiKillTime)
+	{
+		// Escalate to SIGKILL, reset timer
+		kill(_pid, SIGKILL);
+		_state = KILL;
+		_startTime = std::time(0);
+	}
+	// SIGKILL also did not work (extremely unlikely to ever happen)
+	else if (_state == KILL && now - _startTime > _serverConfig.cgiKillWaitTime)
+		_pendingDelete = true; // Just give up and reap self
+
+	// Then, check child exit state
+	int		status;
+	pid_t	ret = waitpid(_pid, &status, WNOHANG);
+	// waitpid error
+	if (ret < 0)
+	{
+		// Abort and notify sister session if not done already
+		if (_state == READING || _state == WRITING)
+			_clientSession.notifyCGIFailure(500);
+		_pendingDelete = true;
+	}
+	// Child exited normally
+	else if (ret == _pid)
+	{
+		// Status success
+		if (status == 0)
+		{
+			if (_state == READING || _state == WRITING)
+				_childExited = true;
+			else
+				_pendingDelete = true;
+		}
+		// Status error
+		else
+		{
+			if (_state == READING || _state == WRITING)
+				_clientSession.notifyCGIFailure(500);
+			_pendingDelete = true;
+		}
+	}
+}
+
+void	CGICall::_cgiError(int code)
+{
+	// Kill child
+	_state = TERM;
+	::kill(_pid, SIGTERM);
+	// Reset timer
+	_startTime = std::time(0);
+	// Close both pipe ends
+	_writePipe.closeWrite();
+	_readPipe.closeRead();
+	// Notify sister session of failure
+	_clientSession.notifyCGIFailure(code);
+}
+
+void	CGICall::_cgiSuccess()
+{
+	// Read and child returned 0, s'all good, man
+	// Communicate to sister session & reap self
+	_pendingDelete = true;
+	_clientSession.notifyCGISuccess(_recvBuffer);
+}
+
+void	CGICall::_writeToCGI()
+{
+	// Write _sendBuffer to CGI according to _sendOffset
+	int ret = write(_writePipe.writeEnd(), &_sendBuffer[_sendOffset], _sendBuffer.size() - _sendOffset);
+	if (ret == -1)
+		_cgiError(500); // Write failure => 500
+	else
+	{
+		_sendOffset += ret; // Move write head
+		// If done writing, move to reading
+		if (_sendOffset == _sendBuffer.size())
+		{
+			_state = READING;
+			_writePipe.closeWrite(); // Epoll automatically deletes fd
+			_epoll.add(_readPipe.readEnd(), this, EPOLLIN);
+		}
+	}
+}
+
+void	CGICall::_readFromCGI()
+{
+	const size_t	bufsize = 16384;
+	char			buf[bufsize];
+	ssize_t			ret;
+
+	ret = ::read(_readPipe.readEnd(), buf, bufsize);
+	if (ret == -1)
+		_cgiError(500); // Read failure => 500
+	else if (ret == 0)
+	{
+		_doneReading = true;
+		_readPipe.closeRead(); // Epoll automatically deletes fd
+		if (_childExited)
+			_cgiSuccess();
+	}
+	else if (_recvBuffer.size() + ret > _serverConfig.cgiResponseMaxLength)
+		_cgiError(502); // CGI response too long => 502
+	else
+		_recvBuffer.append(buf, ret);
 }
 
 void	CGICall::handleEvent(uint32_t events)
 {
-	// EPOLLOUT = send some data over the _writePipe.writeEnd(), update _sendOffset
-	// If sending is over, close the fd, unregister epoll on it, register epoll on _readPipe.readEnd()
-
-	// EPOLLIN = recv data over the _readPipe.readEnd(), append to _recvBuffer
-	// If read returns 0, we are done. Also, EPOLLRDHUP. Not sure what order though.
-
-	// When we are done, send the _recvBuffer to CGI processing and set ourselves to be deleted
-	// (cgi processing function yet to be written)
+	// EPOLLERR always causes an error
+	// EPOLLHUP is acceptable if reading (child end of the pipe was closed)
+	if (events & EPOLLERR || (_state == WRITING && events & EPOLLHUP))
+		_cgiError(500);
+	// EPOLLOUT only comes in when writing
+	else if (events & EPOLLOUT)
+		_writeToCGI();
+	// EPOLLIN only comes in when reading
+	else if (events & EPOLLIN)
+		_readFromCGI();
 }
 
 std::vector<std::string>	CGICall::_buildEnv(const ServerConfig& serverConfig, const HTTPRequest& request,
@@ -120,7 +251,18 @@ std::vector<char*>	_transformToCharP(const std::vector<std::string>& vec)
 	return cvec;
 }
 
-void	CGICall::setPendingDelete()
+void	CGICall::emergencyStop()
 {
-	_pendingDelete = true;
+	if (_state == READING || _state == WRITING)
+	{
+		// Kill child
+		_state = TERM;
+		::kill(_pid, SIGTERM);
+		// Reset timer
+		_startTime = std::time(0);
+		// Close both pipe ends
+		_writePipe.closeWrite();
+		_readPipe.closeRead();
+	}
+	// Else, already shutting child down
 }

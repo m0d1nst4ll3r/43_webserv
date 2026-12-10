@@ -5,13 +5,19 @@
 #include <sstream>
 #include <string>
 #include <set>
+#include <netinet/in.h>
+
+template<typename T>std::string	toString(const T& var) {std::stringstream ss; ss << var; return ss.str();}
 
 void	validate_semicolon(const std::string& line, const std::string& name);
 void	checkDuplicate(std::set<std::string>& directives, const std::string& name);
 void	validate_server_config(const Config& config);
 void	validate_location_config(const LocationConfig& location);
-template<typename T>std::string	toString(const T& var) {std::stringstream ss; ss << var; return ss.str();}
-std::string	toUpper(const std::string& str);
-unsigned char	htod(unsigned char c);
+
+void			fdAddFlags(int fd, int flags);
+std::string		toUpper(const std::string& str);
+char			toHexDigit(unsigned char c);
+std::string		formatIPv4(const in_addr& addr);
+std::string		formatIPv6(const in6_addr& addr);
 
 #endif

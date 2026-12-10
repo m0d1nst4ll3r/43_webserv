@@ -1,12 +1,15 @@
 ## ServerConfig
 
-- Removed legalProtocols and legalMethods (only check syntax)
-- Added codeStrings, contentTypes and defaultType
-- Changed ordering of headerLineMaxLength to be more logical
-- Added defaultMethods vector
-- Added fileMaxLength
-- Added cgiBaseEnv used in cgi env building
-- Added serverSoftware set to "webserv/1.0" for default error pages and CGI
+- Removed `legalProtocols` and `legalMethods` (we only check syntax now)
+- Added `codeStrings`, `contentTypes` and `defaultType` for response building
+- Changed ordering of `headerLineMaxLength` to be more logical
+- Added `defaultMethods` vector
+- Added `fileMaxLength`
+- Added `cgiBaseEnv` used in cgi env building
+- Added `serverSoftware` set to "webserv/1.0" for default error pages and CGI
+- Added `msServerLoopTimeout` value for epoll wait
+- Added 3 CGI timeout values `cgiExecutionTime`, `cgiKillTime` and `cgiKillWaitTime`
+- Renamed `cgiResponseMaxLength` (lowercase cgi)
 
 ## IOChannel
 
@@ -16,31 +19,50 @@
 
 ## CGICall
 
-- Added setPendingDelete public function needed by ClientSession
-- Added _buildEnv private function to build CGI env
-- Added _transformToCharP private function to transform vectors to execve-compatible data structure
+- Added `setPendingDelete` public function needed by `ClientSession`
+- Added `_buildEnv` private function to build CGI env
+- Added `_transformToCharP` private function to transform vectors to execve-compatible data structure
 - Added attributes: 2 Pipes, 2 buffers (send, recv), 1 offset (send)
-- Writing constructor (needs pid logic)
-- Writing handleEvent
-- Writing checkTimers
+- Added attributes: pid, state, startTime, two state bools, clientSession ref
+- Added `handleEvent`
+- Added `checkTimers`, also handles `waitpid`
+- Added write and read private functions (to/from CGI)
+- Added error and success private functions that communicate with `ClientSession`
+- Added a state enum for state machine
+- Rough logic is `WRITING` -> `READING` -> `TERM` -> `KILL`
+- When two state bools are `true`, CGI task is successful
+- Timeout escalates to `SIGTERM` then `SIGKILL` then gives up on `waitpid`
 
 ## Pipe
 
 - New class: works like FileDescriptor but fd attributes are private (cannot make them const)
 - This class is used by CGICall
-- Opens a pipe (non blocking, cloexec) on construction, throws on fail
+- Opens a pipe on construction, throws on fail
+- Does not change flags
 - Destructor closes open fd's
 - Can manually close fd's
 - Getters for fd's (dumb: returns -1 if closed)
 
 ## ClientSession
 
-- Organized code in several `.cpp` files: AutoIndex, Epoll, IO, RequestParsing, RequestProcessing, Response
+- Organized code in several `.cpp` files: `AutoIndex`, `Epoll`, `IO`, `RequestParsing`, `RequestProcessing`, `Response`, `CGI`
 - Fixed ClientSessionState enum not to use typedef (useless in C++)
 - Added `keepAlive` attribute: needed to track whether connection should close after all requests are processed.
 - Added `closeAfterResponse` attribute: decides whether the connection will close right after the next response. Set when receiving or sending a `Connection: close`, or set for `HTTP/1.0` if no `Connection: keep-alive`.
 - `handleEpollin`: started cleaning up function
-- Moved _websiteConfig attribute ownership from IOChannel to ListenSocket + ClientSession because CGICall did not need it
+- Moved `_websiteConfig` attribute ownership from `IOChannel` to `ListenSocket` + `ClientSession` because `CGICall` did not need it
+
+### Request parsing
+
+- Ported code from request parser branch to `Epoll` subfile, `EPOLLIN` logic changed
+- `ClientSessionState` enum updated to reflect parsing states (such as `READING_CHUNK_SIZE`)
+- `ClientSessionState` two CGI states merged into one `WAITING_CGI`
+
+### CGI
+
+- Added logic to clear `CGICall` object in case of socket error while `WAITING_CGI`
+- Added `notifyCGIFailure` and `notifyCGISuccess` that `CGICall` uses to communicate to `ClientSession`
+- Working on `notifyCGISuccess`
 
 ### Request processing
 
@@ -97,17 +119,21 @@
 
 - Fixed logical error in deletion loop
 - Added setStop public function used by CGI forked child process if execve fails
+- Epoll wait now uses server config timeout value
 
 ## Utils
 
-- Added toString utility template function (used in at least _startResponse in ClientSession)
-- Added htod function (hex to dec)
-- Added toUpper function for getting uppercase version of string
+- Added `toString` utility template function
+- Added `toHexDigit` function
+- Added `toUpper` function for getting uppercase version of string
+- Added `formatIPv4` and `formatIPv6` functions to recode a lighter version of `inet_ntop`
+- Added `fdAddFlags` that calls `fcntl` but makes sure to `F_GETFL` before `F_SETFL` to preserve flags
 
 ## ClientSocket
 
-- Fixed recv to handle null bytes
-- Added setNone() epoll management function while waiting for CGI (can still receive EPOLLERR etc)
+- Changed `recv` completely and added `ReceiveResult` and `ReceiveStatus` while porting request parsing
+- Added `setNone` epoll management function while waiting for CGI (can still receive `EPOLLERR` etc)
+- Added `getIPAddress` getter essentially a recoded, lighter `inet_ntop`
 
 ## LocationParser, LocationConfig, Config, ConfigParser, Utils
 

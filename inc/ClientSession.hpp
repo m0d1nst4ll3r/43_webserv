@@ -27,8 +27,7 @@ enum ClientSessionState
 	READING_CHUNK_DATA,
 	READING_CHUNK_CRLF,
 	READING_CHUNK_TRAILERS,
-	WRITING_CGI,
-	READING_CGI,
+	WAITING_CGI,
 	SENDING_RESPONSE
 };
 
@@ -84,6 +83,10 @@ class ClientSession : public IOChannel
 	// IOChannel interface
 	virtual void	handleEvent(uint32_t events);
 	virtual void	checkTimers(std::time_t now);
+
+	// CGI interface
+	void	notifyCGIFailure(int code);
+	void	notifyCGISuccess(std::string cgiResponse);
 
 	private:
 

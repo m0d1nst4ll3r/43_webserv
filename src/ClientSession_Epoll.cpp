@@ -1,4 +1,5 @@
 #include "ClientSession.hpp"
+#include "CGICall.hpp"
 #include <sys/epoll.h>
 #include <string>
 
@@ -56,6 +57,8 @@ void	ClientSession::handleEvent(uint32_t events)
 		_handleEpollout();
 	else
 	{
+		if (_cgiCall) // Don't leave CGI Call hanging
+			_cgiCall->emergencyStop();
 		_pendingDelete = true;
 	}
 }

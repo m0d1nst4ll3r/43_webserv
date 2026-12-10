@@ -103,7 +103,6 @@ ListenSocket::ListenSocket(const ServerConfig& serverConfig, const Config& websi
 
 ListenSocket::~ListenSocket()
 {
-	_epoll.del(_sockfd.fd);
 }
 
 // Make sure socket is polled before calling, or call will throw with EAGAIN or EWOULDBLOCK

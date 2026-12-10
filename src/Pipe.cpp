@@ -9,16 +9,9 @@ Pipe::Pipe()
 {
 	int pipefd[2];
 
+	// pipe2 is not an allowed function, thank you 42
 	if (::pipe(pipefd))
 		throw std::runtime_error("pipe failed");
-	// pipe2 is not an allowed function, thank you 42
-	if (::fcntl(pipefd[0], F_SETFL, O_NONBLOCK | O_CLOEXEC)
-		|| ::fcntl(pipefd[1], F_SETFL, O_NONBLOCK | O_CLOEXEC))
-	{
-		::close(pipefd[0]);
-		::close(pipefd[1]);
-		throw std::runtime_error("fcntl failed: " + std::string(std::strerror(errno)));
-	}
 	_readEnd = pipefd[0];
 	_writeEnd = pipefd[1];
 }

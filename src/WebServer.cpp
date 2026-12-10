@@ -81,7 +81,7 @@ void	WebServer::run()
 	while (gServerRunning)
 	{
 		// 1. Wait
-		int numSockets = _epoll.wait(1000); // 1s timeout
+		int numSockets = _epoll.wait(_serverConfig.msServerLoopTimeout);
 		// 2. Handle all events
 		for (int i = 0; gServerRunning && i < numSockets; ++i)
 			reinterpret_cast<IOChannel*>(_epoll[i].data.ptr)->handleEvent(_epoll[i].events);

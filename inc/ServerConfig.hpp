@@ -7,11 +7,15 @@
 
 struct ServerConfig
 {
-	// All time values are in seconds
+	unsigned long	msServerLoopTimeout;	// Time in ms after which server loop will iterate even without events
+	// All subsequent time values are in seconds
 	unsigned long	keepAliveTime;			// How long to keep inactive client session alive
 	unsigned long	requestHeaderTime;		// How long to keep reading request headers
 	unsigned long	requestBodyTime;		// How long to keep reading request body
 	unsigned long	responseTime;			// How long to keep sending a response
+	unsigned long	cgiExecutionTime;		// How long to wait for a CGI task to complete
+	unsigned long	cgiKillTime;			// How long to wait before escalating SIGTERM to SIGKILL for CGI
+	unsigned long	cgiKillWaitTime;		// How long to wait after SIGKILL before giving up
 	unsigned long	cgiRecurseLimit;		// How many CGI scripts can chain before 500 response
 	unsigned long	maxConnections;			// How many concurrent connections max
 	unsigned long	maxConnectionsPerIP;	// -
@@ -21,7 +25,7 @@ struct ServerConfig
 	unsigned long	requestHeaderMaxLength;	// Max length for request headers section
 	unsigned long	requestBodyDfltLength;	// Default request body length
 	unsigned long	requestBodyMaxLength;	// Max length for request body
-	unsigned long	CGIResponseMaxLength;	// Max length for CGI response
+	unsigned long	cgiResponseMaxLength;	// Max length for CGI response
 	unsigned long	fileMaxLength;			// Max static file size with GET/error page
 	std::vector<std::string>			defaultMethods;	// In the absence of any location
 	std::vector<std::string>			serverProtocols;// What protocols the server accepts
@@ -34,10 +38,14 @@ struct ServerConfig
 	std::string							serverSoftware;	// This server app name
 
 	ServerConfig()
-	:	keepAliveTime(10),
+	:	msServerLoopTimeout(100),
+		keepAliveTime(10),
 		requestHeaderTime(10),
 		requestBodyTime(10),
 		responseTime(10),
+		cgiExecutionTime(5),
+		cgiKillTime(1),
+		cgiKillWaitTime(1),
 		cgiRecurseLimit(10),
 		maxConnections(256),
 		maxConnectionsPerIP(20),
@@ -47,7 +55,7 @@ struct ServerConfig
 		requestHeaderMaxLength(32000),
 		requestBodyDfltLength(10000000),
 		requestBodyMaxLength(50000000),
-		CGIResponseMaxLength(64000000),
+		cgiResponseMaxLength(64000000),
 		fileMaxLength(500000000),
 		defaultType("application/octet-stream"),
 		defaultIndex("index.html"),
