@@ -112,8 +112,7 @@ class ClientSession : public IOChannel
 	void			_processRequest();
 
 	// File & Dir reading
-	FileStatus		_testFile(FileDescriptor& fd);
-	FileStatus		_testFile(const std::string& filePath);
+	FileStatus		_testFileCGI(const std::string& scriptPath, const std::string& binPath);
 	FileStatus		_readFile(const std::string& filepath, std::string& buf);
 	bool			_getFileInfo(const std::string& filePath, FileInfo& fileInfo, bool& isDir);
 	FileStatus		_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories);
@@ -130,6 +129,11 @@ class ClientSession : public IOChannel
 	std::string		_getContentType(const std::string& file);
 	std::string		_produceResponse(const std::string& protocol, int code, const std::string& file, const std::map<std::string, std::string>& headers, const std::string& body);
 
+	// CGI response processing
+	bool			_parseCGIResponse(const std::string& cgiResponse, std::vector<std::pair<std::string, std::string> >& headers, std::string& body);
+	void			_internalRedirectCGI(const std::string& target);
+	void			_startResponseCGI(const std::vector<std::pair<std::string, std::string> >& headers, const std::string& body);
+
 	std::size_t			_currentChunkSize;
 	std::size_t			_currentChunkRead;
 	std::size_t			_recvOffset;
@@ -137,6 +141,7 @@ class ClientSession : public IOChannel
 	WebServer&			_webServer;
 	const Config&		_websiteConfig;
 	ClientSocket		_socket;
+	const ListenSocket&	_parentSocket;
 	CGICall*			_cgiCall;
 	HTTPRequest*		_request;
 	std::string			_recvBuffer;
@@ -144,8 +149,8 @@ class ClientSession : public IOChannel
 	size_t				_sendOffset;
 	ClientSessionState	_state;
 	std::time_t			_lastActivity;
-	bool				_keepAlive;
 	bool				_closeAfterResponse;
+	int					_recurseLevel;
 };
 
 #endif /* CLIENTSESSION_HPP */

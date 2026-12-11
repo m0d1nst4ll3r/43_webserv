@@ -90,7 +90,7 @@ int	ClientSocket::getFd() const
 	return _sockfd.fd;
 }
 
-std::string	ClientSocket::getIPAddress() const
+std::string	ClientSocket::getClientIPAddress() const
 {
 	if (_clientAddr.ss_family == AF_INET)
 	{
@@ -103,5 +103,26 @@ std::string	ClientSocket::getIPAddress() const
 		const sockaddr_in6* addr = reinterpret_cast<const sockaddr_in6*>(&_clientAddr);
         return formatIPv6(addr->sin6_addr);
 	}
-	return "";
+	throw std::runtime_error("getClientIPAddress unexpected ss_family");
+}
+
+std::string	ClientSocket::getIPAddress() const
+{
+	struct sockaddr_storage	addr;
+	socklen_t				addrLen;
+
+	if (getsockname(_sockfd.fd, reinterpret_cast<sockaddr*>(&addr), &addrLen))
+		throw std::runtime_error("getsockname failed: " + std::string(std::strerror(errno)));
+		if (_clientAddr.ss_family == AF_INET)
+	{
+		const sockaddr_in* addr = reinterpret_cast<const sockaddr_in*>(&_clientAddr);
+        return formatIPv4(addr->sin_addr);
+
+	}
+	else if (_clientAddr.ss_family == AF_INET6)
+	{
+		const sockaddr_in6* addr = reinterpret_cast<const sockaddr_in6*>(&_clientAddr);
+        return formatIPv6(addr->sin6_addr);
+	}
+	throw std::runtime_error("getIPAddress unexpected ss_family");
 }

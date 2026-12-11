@@ -55,6 +55,27 @@ std::string	toUpper(const std::string& str)
 	return tmp;
 }
 
+std::string		toTitleCase(const std::string& str)
+{
+	std::string	tmp(str);
+
+	bool	inWord = false;
+	for (size_t i = 0; i < tmp.size(); ++i)
+	{
+		unsigned char c = static_cast<unsigned char>(tmp[i]);
+		if (::isalpha(c) && inWord)
+			tmp[i] = ::tolower(c);
+		else if (::isalpha(c) && !inWord)
+		{
+			tmp[i] = ::toupper(c);
+			inWord = true;
+		}
+		else
+			inWord = false;
+	}
+	return tmp;
+}
+
 char	toHexDigit(unsigned char c)
 {
 	if (c >= '0' && c <= '9')

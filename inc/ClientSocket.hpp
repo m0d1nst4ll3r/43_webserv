@@ -56,6 +56,7 @@ class ClientSocket
 
 	// Getter
 	int 		getFd() const;
+	std::string	getClientIPAddress() const;
 	std::string	getIPAddress() const;
 
 	private:

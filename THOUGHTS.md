@@ -2,6 +2,44 @@
 
 Some of this stuff might have started being worked on on other branches.
 
+#### Use new _connectionTokens in _processRequest to determine if keep-alive or not
+
+Current code uses a basic `close` or `keep-alive` logic without accounting for `,` separated list.
+
+#### Double check actions on response sent
+
+When a response is fully sent and we don't instantly close the connection (keep-alive), we need to reset a bunch of stuff.
+
+- `_cgiCall` has already been cleared
+- `_recurseLevel` needs to be reset to `0`
+- `_closeAfterResponse` reset to `false`
+- `_lastActivity` reset to now
+- `_state` reset to `READING_REQUEST`
+- `_sendOffset` reset to `0`
+- `_sendBuffer` cleared
+- `_request` deleted and reset to `0`
+- all 4 parsing attributes reset to `0`
+- `_currentChunkSize`
+- `_currentChunkRead`
+- `_receiveOffset`
+- `_expectedBodyLength`
+
+#### Connection header check 400
+
+And build _connectionTokens vector during parsing.
+
+#### Correct GET read errno checking
+
+We might be checking errno if read fails, delete that (just return bland 500)
+
+#### Correct GET file test
+
+Should probably test read access with `access`, not just `stat`
+
+#### Reset errno
+
+Anytime we use errno in a way where it's not guaranteed to have been set right before, clear its value first, or else we might catch old errno values.
+
 #### Check checkTimers functions
 
 For ClientSession - make sure they do things right.
@@ -30,10 +68,6 @@ The logic is written but a few things remain:
 
 - Index file does not resolve to real path, will do this with internal redirect
 - Index file does not do an internal redirect. This would have to be its own code. Also used for CGI internal redirect. This would change the way we handle a failed open/read on the index file (currently go on to directory listing).
-
-#### Request processing logic - missing details
-
-- Check 1.0/1.1 and `Connection:` header, touch `_closeAfterResponse` boolean
 
 #### Make sure _closeAfterResponse is set correctly
 

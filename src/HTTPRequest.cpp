@@ -18,6 +18,18 @@ HTTPRequest::HTTPRequest()
 {
 }
 
+HTTPRequest::HTTPRequest(const std::string& protocol, const std::string& target, const std::string& query)
+: _method("GET"),
+	_target(target),
+	_realTarget(),
+	_query(query),
+	_protocol(protocol),
+	_headers(),
+	_body(),
+	_config()
+{
+}
+
 HTTPRequest::~HTTPRequest()
 {
 }

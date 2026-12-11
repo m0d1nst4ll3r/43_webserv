@@ -13,6 +13,7 @@ ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& web
 	_webServer(webServer),
 	_websiteConfig(websiteConfig),
 	_socket(epoll, *this, lsock),
+	_parentSocket(lsock),
 	_cgiCall(0),
 	_request(0),
 	_recvBuffer(),
@@ -20,8 +21,8 @@ ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& web
 	_sendOffset(0),
 	_state(READING_REQUEST),
 	_lastActivity(std::time(0)),
-	_keepAlive(true),
-	_closeAfterResponse(false)
+	_closeAfterResponse(false),
+	_recurseLevel(0)
 {
 	_webServer.addNewClient(this);
 }

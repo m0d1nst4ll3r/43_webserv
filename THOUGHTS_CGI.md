@@ -1,11 +1,15 @@
 ## TODO
 
-- Communicate port from listensocket to clientsession (needed for CGI)
-- Store info in a listen socket (and clientsession) about the server name of the server being served (this might already be available in websiteConfig)
-- Also store info about the hostname of the network interface the socket is listening in on, and communicate this to ClientSession
-- Also store the address (gotten through `getsockname()`)
 - Make sure the throw chain is solid, inspect and complete processCGI function -> it should tell the server the new CGICall object exists
 
 ## Done
 
 - Client ip -> had to "recode" `inet_ntop`
+- Port -> made `ClientSession` hold a ref of its parent socket
+- Server name -> looking at server name in config if there is one, or using `getsockname` otherwise on client socket fd (added a function for that)
+- Test bin AND script -> done with new `_testFileCGI` func
+- Tell webserv -> using old `addNewCGI` func which seems perfectly good
+
+- `_startResponseCGI` done: follows same logic as regular startResponse
+- `_internalRedirectCGI` done, with recursion limit
+- `_parseCGIResponse` done, and it took some effort

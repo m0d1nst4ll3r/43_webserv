@@ -36,7 +36,9 @@ class ListenSocket : public IOChannel
 	void enable();
 
 	// Getter
-	int	getFd();
+	int					getFd() const;
+	int					getPort() const;
+	const std::string&	getInterface() const;
 
 	// IOChannel interface
 	virtual void	handleEvent(uint32_t events);

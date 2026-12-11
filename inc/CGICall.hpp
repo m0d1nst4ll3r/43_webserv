@@ -28,7 +28,6 @@ class CGICall : public IOChannel
 
 	CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollInstance& epoll,
 		ClientSession& clientSession, const HTTPRequest& request,
-		const std::string& scriptPath, const std::string& binPath,
 		const std::string& serverName, int serverPort, const std::string& clientAddr);
 	~CGICall();
 

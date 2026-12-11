@@ -92,7 +92,7 @@ ListenSocket::ListenSocket(const ServerConfig& serverConfig, const Config& websi
 : IOChannel(serverConfig, epoll),
 	_webServer(WebServer),
 	_websiteConfig(websiteConfig),
-	_interface(interface.empty() ? "0.0.0.0" : interface),
+	_interface(interface),
 	_port(port),
 	_sockfd(createSocket(port, interface))
 {
@@ -126,9 +126,19 @@ void ListenSocket::enable()
 	_epoll.mod(_sockfd.fd, this, EPOLLIN);
 }
 
-int	ListenSocket::getFd()
+int	ListenSocket::getFd() const
 {
 	return _sockfd.fd;
+}
+
+int ListenSocket::getPort() const
+{
+	return _port;
+}
+
+const std::string& ListenSocket::getInterface() const
+{
+	return _interface;
 }
 
 // ListenSocket event handler:

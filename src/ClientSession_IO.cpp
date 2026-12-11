@@ -6,43 +6,87 @@
 #include <sys/stat.h>
 #include <cerrno>
 
-FileStatus	ClientSession::_testFile(const std::string& filePath)
+namespace
 {
-	struct stat info;
-	if (stat(filePath.c_str(), &info))
-		return UNKNOWNERR;
-	if (S_ISDIR(info.st_mode))
-		return ISFOLDER;
-	if (!S_ISREG(info.st_mode))
-		return NOREG;
-	if (info.st_size > static_cast<off_t>(_serverConfig.fileMaxLength))
-		return TOOBIG;
-	return SUCCESS;
+	// Test file existence, type, and specific perms
+	FileStatus	_testFile(const std::string& filePath, int mode)
+	{
+		// Test file is regular file, and not dir
+		struct stat info;
+		if (::stat(filePath.c_str(), &info))
+		{
+			if (errno == EACCES || errno == EPERM)
+				return NOPERMS;
+			if (errno == ENOENT || errno == ENOTDIR)
+				return NOEXIST;
+			return UNKNOWNERR;
+		}
+		if (S_ISDIR(info.st_mode))
+			return ISFOLDER;
+		if (!S_ISREG(info.st_mode))
+			return NOREG;
+
+		if (::access(filePath.c_str(), mode))
+		{
+			if (errno == EACCES || errno == EPERM)
+				return NOPERMS;
+			if (errno == ENOENT || errno == ENOTDIR)
+				return NOEXIST;
+			return UNKNOWNERR;
+		}
+		return SUCCESS;
+	}
+
+	// Test file existence, perms, type, size
+	FileStatus	_testFileRead(const std::string& filePath, off_t maxSize)
+	{
+		struct stat info;
+		if (::stat(filePath.c_str(), &info))
+		{
+			if (errno == EACCES || errno == EPERM)
+				return NOPERMS;
+			if (errno == ENOENT || errno == ENOTDIR)
+				return NOEXIST;
+			return UNKNOWNERR;
+		}
+		if (S_ISDIR(info.st_mode))
+			return ISFOLDER;
+		if (!S_ISREG(info.st_mode))
+			return NOREG;
+		if (info.st_size > maxSize)
+			return TOOBIG;
+		return SUCCESS;
+	}
 }
 
-FileStatus	ClientSession::_testFile(FileDescriptor& file)
+FileStatus	ClientSession::_testFileCGI(const std::string& scriptPath, const std::string& binPath)
 {
-	struct stat info;
-	if (fstat(file.fd, &info))
-		return UNKNOWNERR;
-	if (S_ISDIR(info.st_mode))
-		return ISFOLDER;
-	if (!S_ISREG(info.st_mode))
-		return NOREG;
-	if (info.st_size > static_cast<off_t>(_serverConfig.fileMaxLength))
-		return TOOBIG;
-	return SUCCESS;
+	// If there is no interpreter, script has to be executable by itself
+	if (binPath.empty())
+		return _testFile(scriptPath, X_OK);
+
+	// If there is interpreter, test script read perms and bin exec perms
+	FileStatus	ret = _testFile(scriptPath, R_OK);
+	if (ret != SUCCESS)
+		return ret;
+	ret = _testFile(binPath, X_OK);
+	return ret;
 }
 
 FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& buf)
 {
 	buf.clear();
 
+	// Test with stat
+	FileStatus	ret = _testFile(filepath, static_cast<off_t>(_serverConfig.fileMaxLength));
+	if (ret != SUCCESS)
+		return ret;
+
 	// Open file
-	FileDescriptor file(open(filepath.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC));
+	int fd = ::open(filepath.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
 
 	// Open errors
-	if (file.fd == -1)
+	if (fd == -1)
 	{
 		if (errno == EACCES || errno == EPERM)
 			return NOPERMS;
@@ -51,10 +95,7 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 		return UNKNOWNERR;
 	}
 
-	// Stat errors
-	FileStatus	ret = _testFile(file);
-	if (ret != SUCCESS)
-		return ret;
+	FileDescriptor file(fd);
 
 	// Read file
 	const size_t	bufsize = 16384; // 16 kiB
@@ -63,11 +104,12 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 
 	while (1)
 	{
-		readret = read(file.fd, cbuf, bufsize);
+		readret = ::read(file.fd, cbuf, bufsize);
 		if (readret == 0)
 			return SUCCESS;
 		if (readret == -1)
 		{
+			// Not allowed to check errno
 			buf.clear();
 			return UNKNOWNERR;
 		}
@@ -84,7 +126,7 @@ bool	ClientSession::_getFileInfo(const std::string& filePath, FileInfo& fileInfo
 {
 	struct stat	info;
 
-	if (stat(filePath.c_str(), &info))
+	if (::stat(filePath.c_str(), &info))
 		return false;
 	fileInfo.mtim = info.st_mtim.tv_sec;
 	fileInfo.size = info.st_size;
@@ -101,7 +143,7 @@ FileStatus	ClientSession::_readDir(const std::string& dirPath, std::map<std::str
 	errno = 0;
 
 	// Open dir
-	DIR*	dirp = opendir(dirPath.c_str());
+	DIR*	dirp = ::opendir(dirPath.c_str());
 	if (!dirp)
 	{
 		if (errno == EACCES)
@@ -115,7 +157,7 @@ FileStatus	ClientSession::_readDir(const std::string& dirPath, std::map<std::str
 	struct dirent*	dirs;
 	while (1)
 	{
-		dirs = readdir(dirp);
+		dirs = ::readdir(dirp);
 		if (!dirs)
 		{
 			if (errno)

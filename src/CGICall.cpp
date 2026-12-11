@@ -20,7 +20,6 @@
 
 CGICall::CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollInstance& epoll,
 	ClientSession& clientSession, const HTTPRequest& request,
-	const std::string& scriptPath, const std::string& binPath,
 	const std::string& serverName, int serverPort, const std::string& clientAddr)
 : IOChannel(serverConfig, epoll),
 	_writePipe(),
@@ -56,6 +55,9 @@ CGICall::CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollIn
 		// Build argv
 		std::vector<std::string>	args;
 		std::vector<char*>			cargs = _transformToCharP(args);
+		// Fetch bin/script
+		const std::string& binPath = request.getConfig()->cgiExecutable;
+		const std::string& scriptPath = request.getRealTarget();
 		if (!binPath.empty())
 			args.push_back(binPath);
 		args.push_back(scriptPath);
