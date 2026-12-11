@@ -64,8 +64,6 @@ int	writeFile(int fd, const std::string& body)
 		ssize_t ret = write(fd, body.data() + totalWritten,
 			body.size() - totalWritten);
 
-		if (ret == -1 && errno == EINTR)
-			continue ;
 		if (ret <= 0)
 		{
 			close(fd);

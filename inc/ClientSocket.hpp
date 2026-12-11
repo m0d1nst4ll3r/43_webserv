@@ -41,20 +41,12 @@ class ClientSocket
 		}
 	};
 
-	// Watching the status during sending process
-	enum SendStatus
-	{
-		SEND_SUCCESS,
-		SEND_BLOCKED,
-		SEND_ERROR
-	};
-
 	// Constructed from a ListenSocket accept()
 	ClientSocket(EpollInstance& epoll, ClientSession& clientSession, ListenSocket& lsock);
 	~ClientSocket();
 
 	// IO methods
-	SendStatus		send(const char* buf, size_t size, ssize_t& sent);
+	void			send(const char* buf, size_t size, ssize_t& sent);
 	ReceiveResult	recv();
 
 	// Epoll methods

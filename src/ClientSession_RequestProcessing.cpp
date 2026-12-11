@@ -113,6 +113,8 @@ void	ClientSession::_postFileAlreadyExist(const std::string& filePath, const std
 		_startResponse(500);
 		return ;
 	}
+
+	//Replacing the old file by the new one.
 	int	ret = rename(tmp.c_str(), filePath.c_str());
 	if (ret == -1)
 	{

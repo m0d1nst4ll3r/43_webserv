@@ -33,29 +33,16 @@ ClientSocket::~ClientSocket()
 // Calls a single send()
 // Normally, send() will send at least one byte, if the socket was polled
 // If send() does not send at least one byte, throw to indicate failure (the connection should be closed)
-ClientSocket::SendStatus	ClientSocket::send(const char* buf, size_t size,  ssize_t& sent)
+void	ClientSocket::send(const char* buf, size_t size,  ssize_t& sent)
 {
-	ssize_t	ret;
-
 	// Trying to send.
-	while (true)
-	{
-		ret = ::send(_sockfd.fd, buf, size, 0);
-		// If errno == EINTR, it means that it was interrupted by a signal. We have to try again.
-		if (ret == -1 && errno == EINTR)
-			continue ;
-		break ;
-	}
+	ssize_t	ret = ::send(_sockfd.fd, buf, size, 0);
+		
+	if (ret <= 0)
+		throw std::runtime_error("send() failed");
 	
-	if (ret < 1)
-	{
-		// EAGAIN & EWOULDBLOCK are non fatal errors, means that the send buffer is full, so we have to wait for a new EPOLLOUT
-		if (errno == EAGAIN || errno == EWOULDBLOCK)
-			return SEND_BLOCKED;
-		return SEND_ERROR;
-	}
 	sent = ret;
-	return SEND_SUCCESS;
+	return ;
 }
 
 // Calls a single recv()
