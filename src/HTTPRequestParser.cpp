@@ -84,6 +84,12 @@ void	HTTPRequestParser::_headers_parser(const std::string& headers)
 		{
 			_request._headers[name] = value;
 		}
+
+		if (name == "connection")
+		{
+			if (!_connectionParsing(value))
+				throw std::runtime_error("Error: wrong Connection value.");
+		}
 	}
 	
 	if (_request._protocol == "HTTP/1.1")
@@ -94,6 +100,52 @@ void	HTTPRequestParser::_headers_parser(const std::string& headers)
 		if (host == _request._headers.end() || host->second.empty())
 			throw std::runtime_error("Error: missing Host header.");
 	}
+}
+
+bool	HTTPRequestParser::_connectionParsing(std::string value)
+{
+	std::string	token;
+	std::size_t start = 0;
+	std::size_t	end;
+
+	while (start < value.size())
+	{
+		end = value.find(',', start);
+		token = value.substr(start, end - start);
+		if (!_checkToken(token))
+		{
+			if (token.find_first_not_of(" \t") != std::string::npos)
+				return false;
+		}
+		else
+			_request._connectionTokens.push_back(token);
+		
+		if (end == std::string::npos)
+			break ;
+		start = end + 1;
+	}
+	
+	return true;
+}
+
+bool	HTTPRequestParser::_checkToken(std::string& token)
+{
+	std::size_t	first = token.find_first_not_of(" \t");
+	std::size_t	last = token.find_last_not_of(" \t");
+
+	if (first == std::string::npos)
+		return false;
+	
+	token = token.substr(first, last - first + 1);
+	
+	for (std::size_t i = 0; i < token.size(); ++i)
+	{
+		if (!_isTokenCharacter(token[i]))
+			return false;
+
+		token[i] = std::tolower(static_cast<unsigned char>(token[i]));
+	}
+	return true;
 }
 
 void	HTTPRequestParser::_requestline_parser(const std::string& line)

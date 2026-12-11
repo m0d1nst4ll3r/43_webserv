@@ -12,6 +12,7 @@
 #include <ctime>
 #include <fcntl.h>
 #include <unistd.h>
+#include <iostream>
 
 void	ClientSession::_processCGI()
 {

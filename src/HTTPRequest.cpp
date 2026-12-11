@@ -240,32 +240,6 @@ const LocationConfig*	HTTPRequest::resolveLocation(const Config& config)
 	}
 	return _config;
 }
-// POST /img/small/logo.png
-
-// server { root ./www; }
-// location / { ... }
-// location /img/ { root ./www/; }
-// location /img/small { (pas root) }
-
-// target = /img/small/logo.png
-// real   = ./www/img/small/logo.png
-
-// location /contact			-> NO
-// location /					-> YES
-// location /im					-> NO
-// location /img				-> YES
-// location /img/				-> YES
-// location /img/small			-> YES
-// location /img/small/			-> YES
-// location /img/small/logo		-> NO
-// location /img/small/logo.png -> YES
-// location /img/small/logo.png/-> NO
-
-// GET /img/
-
-// location /img				-> YES
-
-
 
 std::string	HTTPRequest::resolveRealTarget(const Config& config)
 {

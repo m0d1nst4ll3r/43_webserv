@@ -7,6 +7,7 @@
 #include <string>
 #include <map>
 #include <vector>
+#include <iostream>
 
 std::string	ClientSession::_getContentType(const std::string& file)
 {
@@ -47,7 +48,7 @@ std::string	ClientSession::_produceResponse(const std::string& protocol, int cod
 		response.append("Content-Length: " + toString(body.size()) + "\r\n");
 	// Connection
 	if (_closeAfterResponse)
-		response.append("Connection: close\r\n\r\n");
+		response.append("Connection: close\r\n");
 	// Other
 	for (std::map<std::string, std::string>::const_iterator ssit = headers.begin(); ssit != headers.end(); ++ssit)
 		response.append(ssit->first + ": " + ssit->second + "\r\n");

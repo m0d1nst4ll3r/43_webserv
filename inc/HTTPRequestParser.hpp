@@ -21,6 +21,8 @@ class HTTPRequestParser
 		static bool			_decodePercent(std::string& value);
 		static void			_normalizePath(std::string& path);
 		static bool			_decodeTargetPath(const std::string& path, std::string& target, std::string& query);
+		bool				_connectionParsing(std::string value);
+		bool				_checkToken(std::string& token);
 };
 
 #endif

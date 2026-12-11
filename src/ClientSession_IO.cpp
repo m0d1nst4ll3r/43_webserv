@@ -5,7 +5,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <cerrno>
-
+#include <iostream>
 
 FileStatus	ClientSession::_testFilePost(const std::string& filePath)
 {
@@ -74,11 +74,10 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 {
 	buf.clear();
 
-	// Open file
-	FileDescriptor file(open(filepath.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC));
+	// Open file.
+	int fd = open(filepath.c_str(), O_RDONLY | O_CLOEXEC);
 
-	// Open errors
-	if (file.fd == -1)
+	if (fd == -1)
 	{
 		if (errno == EACCES || errno == EPERM)
 			return NOPERMS;
@@ -86,6 +85,8 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 			return NOEXIST;
 		return UNKNOWNERR;
 	}
+	// Constructing object with correct fd.
+	FileDescriptor file(fd);
 
 	// Stat errors
 	FileStatus	ret = _testFile(file);
