@@ -37,6 +37,28 @@ namespace
 		return SUCCESS;
 	}
 
+	// Test file existence, perms, type, size
+	FileStatus	_testFileRead(const std::string& filePath, off_t maxSize)
+	{
+		struct stat info;
+		if (::stat(filePath.c_str(), &info))
+		{
+			if (errno == EACCES || errno == EPERM)
+				return NOPERMS;
+			if (errno == ENOENT || errno == ENOTDIR)
+				return NOEXIST;
+			return UNKNOWNERR;
+		}
+		if (S_ISDIR(info.st_mode))
+			return ISFOLDER;
+		if (!S_ISREG(info.st_mode))
+			return NOREG;
+		if (info.st_size > maxSize)
+			return TOOBIG;
+		return SUCCESS;
+	}
+}
+
 FileStatus	ClientSession::_testFilePost(const std::string& filePath)
 {
 	struct stat info;
@@ -91,7 +113,7 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 	buf.clear();
 
 	// Test with stat
-	FileStatus	ret = _testFile(filepath, static_cast<off_t>(_serverConfig.fileMaxLength));
+	FileStatus	ret = _testFileRead(filepath, static_cast<off_t>(_serverConfig.fileMaxLength));
 	if (ret != SUCCESS)
 		return ret;
 
@@ -106,7 +128,7 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 			return NOEXIST;
 		return UNKNOWNERR;
 	}
-	// Constructing object with correct fd.
+
 	FileDescriptor file(fd);
 
 	// Read file
@@ -120,16 +142,9 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 		if (readret == 0)
 			return SUCCESS;
 		if (readret == -1)
-		{
-			// Not allowed to check errno
-			buf.clear();
-			return UNKNOWNERR;
-		}
+			return UNKNOWNERR; // Not allowed to check errno
 		if (buf.size() + readret > _serverConfig.fileMaxLength)
-		{
-			buf.clear();
 			return TOOBIG;
-		}
 		buf.append(cbuf, readret);
 	}
 }

@@ -4,7 +4,7 @@
 #include "Utils.hpp"
 #include <string>
 #include <map>
-#include <cctype>
+#include <algorithm>
 
 HTTPRequest::HTTPRequest()
 : _method(),
@@ -13,18 +13,20 @@ HTTPRequest::HTTPRequest()
 	_query(),
 	_protocol(),
 	_headers(),
+	_connectionTokens(),
 	_body(),
 	_config()
 {
 }
 
-HTTPRequest::HTTPRequest(const std::string& protocol, const std::string& target, const std::string& query)
+HTTPRequest::HTTPRequest(const std::string& protocol, const std::string& target, const std::string& query, const std::string& connection)
 : _method("GET"),
 	_target(target),
 	_realTarget(),
 	_query(query),
 	_protocol(protocol),
 	_headers(),
+	_connectionTokens(1, connection),
 	_body(),
 	_config()
 {
@@ -41,6 +43,7 @@ HTTPRequest::HTTPRequest(const HTTPRequest& toCopy)
 	_query(toCopy._query),
 	_protocol(toCopy._protocol),
 	_headers(toCopy._headers),
+	_connectionTokens(toCopy._connectionTokens),
 	_body(toCopy._body),
 	_config(toCopy._config)
 {
@@ -56,6 +59,7 @@ HTTPRequest& HTTPRequest::operator=(const HTTPRequest& op)
 		_query = op._query;
 		_protocol = op._protocol;
 		_headers = op._headers;
+		_connectionTokens = op._connectionTokens;
 		_body = op._body;
 		_config = op._config;
 	}
@@ -92,6 +96,11 @@ const std::string&	HTTPRequest::getBody() const
 	return _body;
 }
 
+const LocationConfig*	HTTPRequest::getConfig() const
+{
+	return _config;
+}
+
 const std::map<std::string, std::string>&	HTTPRequest::getHeaders() const
 {
 	return _headers;
@@ -120,114 +129,9 @@ std::string	HTTPRequest::getHeader(const std::string& name) const
 	return it->second;
 }
 
-const LocationConfig*	HTTPRequest::getConfig() const
+bool	HTTPRequest::hasConnectionToken(const std::string& name) const
 {
-	return _config;
-}
-
-bool	HTTPRequest::_checkPercent(const std::string& s)
-{
-	size_t	pos = 0;
-
-	while ((pos = s.find_first_of('%', pos)) != std::string::npos)
-	{
-		if (!std::isxdigit(static_cast<unsigned char>(s[pos + 1]))
-		|| !std::isxdigit(static_cast<unsigned char>(s[pos + 2])))
-			return false;
-		pos++;
-	}
-	return true;
-}
-
-bool	HTTPRequest::_decodePercent(std::string& s)
-{
-	std::string		res;
-	unsigned char	val;
-
-	for (std::string::iterator it = s.begin(); it != s.end(); ++it)
-	{
-		if (*it == '%')
-		{
-			val = toHexDigit(*(it + 1)) * 16 + toHexDigit(*(it + 2));
-			if (!val || val == '/')
-				return false;
-			res.push_back(val);
-			it += 2;
-		}
-		else
-			res.push_back(*it);
-	}
-	s = res;
-	return true;
-}
-
-void	HTTPRequest::_normalizePath(std::string& path)
-{
-	std::string					result("/");
-	std::vector<std::string>	parts;
-	size_t						start;
-	size_t						end = 0;
-	bool						trailingSlash = path[path.size() - 1] == '/';
-
-	// Push & pop
-	while ((start = path.find_first_not_of('/', end)) != std::string::npos)
-	{
-		end = path.find_first_of('/', start);
-		std::string	part = path.substr(start, end - start);
-		if (part == "." || part == "..")
-		{
-			if (end == std::string::npos)
-				trailingSlash = true; // Preserve trailing slash on e.g "/1/."
-			if (part == ".." && !parts.empty())
-				parts.pop_back();
-		}
-		else
-			parts.push_back(part);
-	}
-
-	// Write results
-	for (std::vector<std::string>::iterator it = parts.begin(); it != parts.end();++it)
-	{
-		if (it != parts.begin())
-			result.append("/");
-		result.append(*it);
-	}
-
-	// Append last '/'
-	if (trailingSlash && parts.size() > 0)
-		result.push_back('/');
-
-	path = result;
-}
-
-// Splits a path which starts with '/' with only one '?' into target and query
-// Checks percent-encoding validity for target and query
-// Decodes percent-encoding for target (rejects '/' and '\0')
-// Normalizes path for target (removes "." "..")
-// Writes results in target and query parameters
-// Returns true if no errors were found
-bool	HTTPRequest::_decodeTargetPath(const std::string& path, std::string& target, std::string& query)
-{
-	// Check that every '%' is followed by two hexadecimal digits
-	if (!_checkPercent(path))
-		return false;
-
-	// Split into target and query
-	size_t qmarkPos = path.find_first_of('?');
-	target = path.substr(0, qmarkPos);
-	if (qmarkPos != std::string::npos)
-		query = path.substr(qmarkPos + 1);
-	else
-		query = std::string();
-
-	// Decode percent-encoding for target, reject '/' and '\0'
-	if (!_decodePercent(target))
-		return false;
-
-	// Normalize target path
-	_normalizePath(target);
-
-	return true;
+	return std::find(_connectionTokens.begin(), _connectionTokens.end(), name) != _connectionTokens.end();
 }
 
 // Finds the most precise location possible for _target
@@ -282,4 +186,15 @@ bool	HTTPRequest::isCGI() const
 bool	HTTPRequest::isAutoIndex() const
 {
 	return _config && _config->autoindex;
+}
+
+void	HTTPRequest::redirect(const std::string& newTarget)
+{
+	// Change target
+	_target = newTarget;
+	// Clear some attributes
+	_config = 0;
+	_query.clear();
+	_realTarget.clear();
+	// Everything else stays the same
 }

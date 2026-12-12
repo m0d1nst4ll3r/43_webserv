@@ -31,4 +31,4 @@ class LocationConfig
 		std::string cgiExecutable;
 };
 
-#endif
+#endif /* LOCATIONCONFIG_HPP */

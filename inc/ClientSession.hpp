@@ -21,6 +21,7 @@ class LocationConfig;
 
 enum ClientSessionState
 {
+	WAITING,
 	READING_REQUEST,
 	READING_BODY,
 	READING_CHUNK_SIZE,
@@ -93,6 +94,9 @@ class ClientSession : public IOChannel
 	// epoll handlers
 	void	_handleEpollin();
 	void	_handleEpollout();
+	void	_cleanupAfterResponse();
+
+	// Request parsing
 	void	_processBufferedRequests();
 	bool	_processRequestHeaders();
 	bool	_processRequestBody();
@@ -100,7 +104,6 @@ class ClientSession : public IOChannel
 	bool	_processChunkData();
 	bool	_processChunkCRLF();
 	bool	_processChunkTrailers();
-	void	_completedRequest();
 	void	_compactRecvBuffer();
 	bool	_check_size_recv(std::size_t separator);
 
@@ -112,6 +115,7 @@ class ClientSession : public IOChannel
 	FileStatus		_fileDelete();
 	void			_processDELETE();
 	void			_processRequest();
+	void			_internalRedirect(const std::string& path);
 
 	// File & Dir reading
 	FileStatus		_testFileCGI(const std::string& scriptPath, const std::string& binPath);
@@ -152,7 +156,7 @@ class ClientSession : public IOChannel
 	size_t				_sendOffset;
 	ClientSessionState	_state;
 	std::time_t			_lastActivity;
-	bool				_closeAfterResponse;
+	bool				_keepAlive;
 	int					_recurseLevel;
 };
 

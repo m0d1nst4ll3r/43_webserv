@@ -1,87 +1,32 @@
+## WORKING ON
+
+Nothing c:
+
 ## TO-DO
 
-Some of this stuff might have started being worked on on other branches.
+#### Check parsing code
 
-#### Use new _connectionTokens in _processRequest to determine if keep-alive or not
+Local target accepted some bad stuff.
 
-Current code uses a basic `close` or `keep-alive` logic without accounting for `,` separated list.
+That was fixed, but double check all the rest, because it might also accept bad stuff.
 
-#### Double check actions on response sent
+Also check config file parsing. If the path after `index` has bad URI characters (like `[`), do we accept that? Which characters should we or should we not accept? We don't have to imitate RFC URI rules, it just needs to work and prevent any very bad situations.
 
-When a response is fully sent and we don't instantly close the connection (keep-alive), we need to reset a bunch of stuff.
+#### Fix uploadEnabled logic in _processPOST
 
-- `_cgiCall` has already been cleared
-- `_recurseLevel` needs to be reset to `0`
-- `_closeAfterResponse` reset to `false`
-- `_lastActivity` reset to now
-- `_state` reset to `READING_REQUEST`
-- `_sendOffset` reset to `0`
-- `_sendBuffer` cleared
-- `_request` deleted and reset to `0`
-- all 4 parsing attributes reset to `0`
-- `_currentChunkSize`
-- `_currentChunkRead`
-- `_receiveOffset`
-- `_expectedBodyLength`
+Check uploadEnabled _before_ doing anything else
 
-#### Connection header check 400
+#### Address logic error ClientSession_RequestParsing.cpp line 132/140
 
-And build _connectionTokens vector during parsing.
+If anything inside `_processRequest()` throws, it might be caught by the englobing try/catch block and cause something we don't want.
 
-#### Correct GET read errno checking
+The right solution might be to simply try/catch _inside_ of `_processRequest()`.
 
-We might be checking errno if read fails, delete that (just return bland 500)
-
-#### Correct GET file test
-
-Should probably test read access with `access`, not just `stat`
+This would also be a problem anyway since we are inside of EPOLLIN handler which also has a try/catch.
 
 #### Reset errno
 
 Anytime we use errno in a way where it's not guaranteed to have been set right before, clear its value first, or else we might catch old errno values.
-
-#### Check checkTimers functions
-
-For ClientSession - make sure they do things right.
-
-#### Decide if we keep ReceiveStatus and ReceiveResult in ClientSession
-
-Yes, for now. Just too lazy to hunt and change all that would need changing.
-
-#### Make index file do an internal redirect
-
-This is apparently the way nginx does it and we will have to do internal redirects for CGI anyway so might as well do it right.
-
-This allows an index file to actually be a CGI script.
-
-This would have to make sure we preserve the original headers and query string, unlike a CGI internal redirect which _doesn't_.
-
-#### Implement CGI recursion (internal redirect)
-
-When implementing CGI, implement a way for a CGI script to restart request processing with an internal redirect. This should re-create the request from scratch with a `GET`, same protocol,  new target with a potential query, and no particular headers or body.
-
-There should be a cgiRecurseLimit of, for example, 10.
-
-#### GET Request processing
-
-The logic is written but a few things remain:
-
-- Index file does not resolve to real path, will do this with internal redirect
-- Index file does not do an internal redirect. This would have to be its own code. Also used for CGI internal redirect. This would change the way we handle a failed open/read on the index file (currently go on to directory listing).
-
-#### Make sure _closeAfterResponse is set correctly
-
-- In request parsing, too
-
-#### Handle Expect
-
-- At least return the right error type if we do not want to bother handling it
-
-#### Write response logic (EPOLLOUT)
-
-- Some of it is already written but might not be complete
-- Are we properly managing connection state (keep-alive, close)?
-- Are we properly resetting everything that needs to be reset in case of keep-alive?
 
 #### Double check all exceptions
 
@@ -109,27 +54,12 @@ Check which includes are useless. Some header files have includes needed for the
 
 Check which c system calls do not have `::`
 
-#### Handle recv 0 return
+#### Once the program actually runs without bugs, check the evalhub page and go through every step
 
-Haven't decided how yet.
-
-Line 17 in ClientSession_Epoll.
-
-```
-else if (result.status == ClientSocket::RECEIVE_CLOSED)
-			_pendingDelete = true;
-```
-
-For now we close the session entirely, which is very bad.
-
-#### EPOLLRDHUP should not close socket
-
-This is linked to recv 0 problem.
-
-It could be a valid "I'm done sending" by the client and IF we have a full request, we should serve it first. `EPOLLRDHUP` just notifies us that the connection should be close afterwards, not keep-alive.
-
-Since these are bitmasks, we should probably FIRST handle `EPOLLERR EPOLLHUP` in which case we just close, SECOND handle `EPOLLIN EPOLLOUT`, and LAST handle `EPOLLRDHUP` in which case we will close the moment we are done serving all requests still in buffer or processing.
-
+- Prepare a workflow for defense day. Need to have config and scripts ready, for testing all features and proving every single detail works.
+- Try running siege in advance to test performance
+- Check memory usage (should not keep increasing)
+- Rate limiting might be fucking useless if it ends up fucking with siege - dunno
 
 ## Optional TO-DO
 
@@ -149,32 +79,18 @@ When a request arrives and is processed, it will decide itself what config is re
 
 #### Find better name for IOChannel
 
-#### After a response is fully sent, we should not blindly go back to reading request state
+#### Handle Expect (but for real)
 
-Because the buffer might hold an entire request (or several), and we shouldn't be waiting for something while we have a request sitting in buffer.
+We are returning 417 which is enough. But we could handle it fully, which would require some more work.
 
-The way to do this is that buffer checking (for `\r\n\r\n` etc...) should be its own independent function called both after a `recv` but also after having sent back a full response (without `recv`).
+#### Verify HTTP protocol in parsing
 
-#### Once the program actually runs without bugs, check the evalhub page and go through every step
+Should be verified during parsing, not after request is completed.
 
-- Prepare a workflow for defense day. Need to have config and scripts ready, for testing all features and proving every single detail works.
-- Try running siege in advance to test performance
-- Check memory usage (should not keep increasing)
-- Rate limiting might be fucking useless if it ends up fucking with siege - dunno
+Also delete logic in `_processRequest`
 
-## Request parsing thoughts
+Note: this is annoying to do because HTTPRequest does not have access to `_serverConfig` so we need to make it ugly. We could skip this and keep the logic in request processing. It feels a bit wrong, but it's functional.
 
-#### Why ReceiveStatus and ReceiveResult?
+#### Fix the fact that HTTPRequest is retarded
 
-When calling recv, we have had an EPOLLIN just before. The recv call can either:
-a. Succeed with >= 1 return (read at least one byte)
-b. Fail with -1 return
-c. "Succeed" with 0 return
-
-When it succeeds, we read the bytes and jump to next state if needed.
-
-When it fails with -1, we want to just close the connection, because some unexpected error happened on the socket. We don't even build a response, because the socket is compromised, just close and that's it.
-
-When it "succeeds" with 0, it just means there was nothing to read. Why? We just received EPOLLIN, clearly there WAS something to read. This is also an unexpected error, so we will also just close the socket and that's it.
-
-The socket recv() function should just notify of an error (-1 or 0), it doesn't need to discriminate.
+It's just so stupid that it's not a public class. It really should be at this point.

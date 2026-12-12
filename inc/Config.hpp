@@ -34,4 +34,4 @@ class Config
 		std::vector<LocationConfig> locations;
 };
 
-#endif
+#endif /* CONFIG_HPP */

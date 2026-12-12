@@ -23,31 +23,13 @@ class ClientSocket
 {
 	public:
 
-	enum ReceiveStatus
-	{
-		RECEIVE_DATA,
-		RECEIVE_CLOSED,
-		RECEIVE_ERROR
-	};
-
-	struct ReceiveResult
-	{
-		ReceiveStatus	status;
-		std::string		data;
-
-		ReceiveResult(ReceiveStatus statusValue, const std::string& dataValue)
-		: status(statusValue), data(dataValue)
-		{
-		}
-	};
-
 	// Constructed from a ListenSocket accept()
 	ClientSocket(EpollInstance& epoll, ClientSession& clientSession, ListenSocket& lsock);
 	~ClientSocket();
 
 	// IO methods
-	void			send(const char* buf, size_t size, ssize_t& sent);
-	ReceiveResult	recv();
+	ssize_t		send(const char* buf, size_t size);
+	std::string	recv();
 
 	// Epoll methods
 	void	setRecv();

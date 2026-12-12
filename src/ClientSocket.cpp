@@ -36,38 +36,31 @@ ClientSocket::~ClientSocket()
 // Calls a single send()
 // Normally, send() will send at least one byte, if the socket was polled
 // If send() does not send at least one byte, throw to indicate failure (the connection should be closed)
-void	ClientSocket::send(const char* buf, size_t size,  ssize_t& sent)
+ssize_t	ClientSocket::send(const char* buf, size_t size)
 {
-	// Trying to send.
+	// Try to send
 	ssize_t	ret = ::send(_sockfd.fd, buf, size, 0);
 		
-	if (ret <= 0)
+	if (ret < 0)
 		throw std::runtime_error("send() failed");
 	
-	sent = ret;
-	return ;
+	return ret;
 }
 
 // Calls a single recv()
-// Normally, recv() will read at least one byte, if the socket was polled
-// If recv() does not read at least one byte, throw to indicate failure (the connection should be closed)
-ClientSocket::ReceiveResult ClientSocket::recv()
+// For -1 return, we cannot check errno as per subject guidelines, so just throw
+// For 0 return, client half-closed, behavior is decided upstream
+std::string ClientSocket::recv()
 {
-	const size_t	bufsize = 16383; // 16 kiB
+	const size_t	bufsize = 16384; // 16 kiB
 	char			buf[bufsize];
 	
-	ssize_t			bytesRead = ::recv(_sockfd.fd, buf, bufsize, 0);
+	ssize_t			ret = ::recv(_sockfd.fd, buf, bufsize, 0);
 
-	if (bytesRead > 0)
-        return ClientSocket::ReceiveResult(
-            ClientSocket::RECEIVE_DATA,
-            std::string(buf, static_cast<size_t>(bytesRead))
-        );
+	if (ret < 0)
+		throw std::runtime_error("recv failed: " + std::string(std::strerror(errno)));
 
-    if (bytesRead == 0)
-        return ClientSocket::ReceiveResult(ClientSocket::RECEIVE_CLOSED, std::string());
-
-    return ClientSocket::ReceiveResult(ClientSocket::RECEIVE_ERROR, std::string());
+	return std::string(buf, static_cast<size_t>(ret));
 }
 
 // Change epoll events to reflect READING mode

@@ -7,18 +7,31 @@ void	ClientSession::_handleEpollin()
 {
 	try
 	{
-		ClientSocket::ReceiveResult result = _socket.recv();
-
-		if (result.status == ClientSocket::RECEIVE_DATA)
+		// Reaching brand new request, reset timer
+		if (_state == WAITING)
 		{
-			_recvBuffer.append(result.data);
+			_state = READING_REQUEST;
 			_lastActivity = std::time(0);
-			_processBufferedRequests();
-		}	
-		else if (result.status == ClientSocket::RECEIVE_CLOSED)
-			_pendingDelete = true;
-		else if (result.status == ClientSocket::RECEIVE_ERROR)
-			_pendingDelete = true;
+		}
+
+		std::string res = _socket.recv();
+
+		// If recv returned 0, client half-closed and we don't have a full request
+		if (res.empty())
+		{
+			// If we haven't received any bytes yet, silently close
+			if (_recvBuffer.empty() && _state == READING_REQUEST)
+				_pendingDelete = true;
+			// Else, respond with 400
+			else
+			{
+				_keepAlive = false;
+				_startResponse(400);
+			}
+		}
+
+		_recvBuffer.append(res);
+		_processBufferedRequests();
 	}
 	catch(const std::exception& e)
 	{
@@ -26,44 +39,68 @@ void	ClientSession::_handleEpollin()
 	}
 }
 
+void	ClientSession::_cleanupAfterResponse()
+{
+	_recurseLevel = 0;
+	_lastActivity = std::time(0);
+	_state = WAITING;
+	_sendOffset = 0;
+	_sendBuffer.clear();
+	delete _request;
+	_request = 0;
+	_expectedBodyLength = 0;
+	_currentChunkSize = 0;
+	_currentChunkRead = 0;
+	// The following attributes have already been cleared elsewhere
+	// _cgiCall = 0; // And also deleted, in ClientSession_CGI.cpp
+	// _recvOffset = 0; // In _compactRecvBuffer()
+
+	// Register EPOLLIN once again
+	_socket.setRecv();
+
+	// Also directly check buffer, if it is not empty
+	// We might have a request ready to parse
+	if (!_recvBuffer.empty())
+	{
+		_state = READING_REQUEST;
+		_processBufferedRequests();
+	}
+}
+
 void	ClientSession::_handleEpollout()
 {
-	
 	try
 	{
-		ssize_t	sent = 0;
-		_socket.send(_sendBuffer.c_str() + _sendOffset, _sendBuffer.size() - _sendOffset, sent);
-		
-		_sendOffset += sent;
+		_sendOffset += _socket.send(_sendBuffer.c_str() + _sendOffset, _sendBuffer.size() - _sendOffset);
+
+		if (_sendOffset == _sendBuffer.size() && _keepAlive)
+			_cleanupAfterResponse();
+		else
+			_pendingDelete = true;
 	}
 	catch (const std::exception& e)
 	{
 		_pendingDelete = true;
-		return ;
 	}
-
-	if (_sendOffset == _sendBuffer.size())
-		_pendingDelete = true;
 }
 
-
-// ListenSocket event handler:
-//
-// - EPOLLERR		Connection close -> set pendingDelete
-// - EPOLLHUP		-
-// - EPOLLRDHUP		/ (WIP)
-// - EPOLLIN		/
-// - EPOLLOUT		/
+// Ignore EPOLLRDHUP because its information is redundant with recv() == 0
 void	ClientSession::handleEvent(uint32_t events)
 {
-	if (events & EPOLLIN)
-		_handleEpollin();
-	else if (events & EPOLLOUT)
-		_handleEpollout();
-	else
+	// Error on socket, or client half-close while nothing is happening
+	if (events & EPOLLERR)
 	{
 		if (_cgiCall) // Don't leave CGI Call hanging
 			_cgiCall->emergencyStop();
 		_pendingDelete = true;
+	}
+	else
+	{
+		// EPOLLIN -> Read request
+		if (events & EPOLLIN)
+			_handleEpollin();
+		// EPOLLOUT -> Send response
+		if (events & EPOLLOUT)
+			_handleEpollout();
 	}
 }

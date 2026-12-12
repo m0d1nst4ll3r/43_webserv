@@ -81,20 +81,10 @@ namespace
 		// Always starts with '/'
 		if (str[0] != '/')
 			return false;
-		// Verify all characters, only one '?'
-		bool	hasQuestion = false;
-		for (size_t i = 0; i < str.size(); ++i)
-		{
-			unsigned char c = static_cast<unsigned char>(str[i]);
-			if (c == '?')
-			{
-				if (hasQuestion)
-					return false;
-				hasQuestion = true;
-			}
-			if (!std::isalnum(c) && str.find_first_of("-_.!~*'()%:@&=+$,") == std::string::npos)
-				return false;
-		}
+		// Verify all characters
+		std::string	allowedTargetChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?%-_.~:@!$&'()*+,;=");
+		if (str.find_first_not_of(allowedTargetChars) != std::string::npos)
+			return false;
 		// Check percent encoding
 		if (!checkPercent(str))
 			return false;
@@ -153,12 +143,9 @@ namespace
 	{
 		if (str.empty())
 			return false;
-		for (size_t i = 0; i < str.size(); ++i)
-		{
-			unsigned char c = static_cast<unsigned char>(str[i]);
-			if (!std::isalnum(c) && str.find_first_of("!#$%&'*+-.^_`|~") == std::string::npos)
-				return false;
-		}
+		std::string	allowedTargetChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~");
+		if (str.find_first_not_of(allowedTargetChars) != std::string::npos)
+			return false;
 		return true;
 	}
 
@@ -388,13 +375,16 @@ void	ClientSession::_internalRedirectCGI(const std::string& target)
 		_startResponse(500);
 		return;
 	}
-
 	// Extract target/query and normalize target
 	std::string	normalizedTarget;
 	std::string	query;
 	normalizeTargetPath(target, normalizedTarget, query);
+	// Figure out connection
+	std::string connection = "close";
+	if (_keepAlive)
+		connection = "keep-alive";
 	// Replace request
-	HTTPRequest* newRequest = new HTTPRequest(_request->getProtocol(), normalizedTarget, query);
+	HTTPRequest* newRequest = new HTTPRequest(_request->getProtocol(), normalizedTarget, query, connection);
 	delete _request;
 	_request = newRequest;
 	// Go another round
@@ -403,9 +393,6 @@ void	ClientSession::_internalRedirectCGI(const std::string& target)
 
 void	ClientSession::_startResponseCGI(const std::vector<std::pair<std::string, std::string> >& headers, const std::string& body)
 {
-	_socket.setSend();
-	_state = SENDING_RESPONSE;
-
 	// ============== First line ==============
 	// Protocol
 	_sendBuffer.append(_request->getProtocol());
@@ -423,7 +410,7 @@ void	ClientSession::_startResponseCGI(const std::vector<std::pair<std::string, s
 	// Content-Length
 	_sendBuffer.append("Content-Length: " + toString(body.size()) + "\r\n");
 	// Connection
-	if (_closeAfterResponse)
+	if (!_keepAlive)
 		_sendBuffer.append("Connection: close\r\n");
 	// Other
 	for (std::vector<std::pair<std::string, std::string> >::const_iterator it = headers.begin(); it != headers.end(); ++it)
@@ -433,6 +420,10 @@ void	ClientSession::_startResponseCGI(const std::vector<std::pair<std::string, s
 
 	// ================= Body =================
 	_sendBuffer.append(body);
+
+	_socket.setSend();
+	_state = SENDING_RESPONSE;
+	_lastActivity = std::time(0);
 }
 
 void	ClientSession::notifyCGISuccess(std::string cgiResponse)

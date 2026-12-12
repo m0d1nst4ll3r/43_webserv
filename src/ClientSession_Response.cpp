@@ -47,7 +47,7 @@ std::string	ClientSession::_produceResponse(const std::string& protocol, int cod
 	if (code / 100 != 1 && code != 204) // Header is forbidden for 1XX and 204 responses
 		response.append("Content-Length: " + toString(body.size()) + "\r\n");
 	// Connection
-	if (_closeAfterResponse)
+	if (!_keepAlive)
 		response.append("Connection: close\r\n");
 	// Other
 	for (std::map<std::string, std::string>::const_iterator ssit = headers.begin(); ssit != headers.end(); ++ssit)
@@ -141,4 +141,5 @@ void	ClientSession::_startResponse(int code, const std::string& target, std::str
 	_sendBuffer = _produceResponse(_request->getProtocol(), code, file, headers, body);
 	_socket.setSend();
 	_state = SENDING_RESPONSE;
+	_lastActivity = std::time(0);
 }

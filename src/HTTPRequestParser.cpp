@@ -172,25 +172,14 @@ void	HTTPRequestParser::_requestline_parser(const std::string& line)
 	if (path.empty() || path[0] != '/')
     	throw std::runtime_error("Error: wrong path in request-line.");
 	
-	for (std::size_t i = 0; i < path.size(); ++i)
-	{
-		unsigned char character = static_cast<unsigned char>(path[i]);
-
-		if (character < 0x20 || character == 0x7f)
-			throw std::runtime_error("Error: invalid character in path.");
-	}
+	std::string	allowedTargetChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?%-_.~:@!$&'()*+,;=");
+	if (path.find_first_not_of(allowedTargetChars) != std::string::npos)
+		throw std::runtime_error("Error: invalid character in path.");
 
 	std::string target;
 	std::string query;
 	if (!_decodeTargetPath(path, target, query))
 		throw std::runtime_error("Error: invalid request target.");
-
-	for (std::size_t i = 0; i < target.size(); ++i)
-	{
-		unsigned char character = static_cast<unsigned char>(target[i]);
-		if (character < 0x20 || character == 0x7f)
-			throw std::runtime_error("Error: invalid character in path.");
-	}
 
 	if (protocol.size() != 8 || protocol.compare(0, 5, "HTTP/") != 0
 		|| protocol[5] < '0' || protocol[5] > '9'

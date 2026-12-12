@@ -15,12 +15,14 @@ bool ClientSession::_check_size_recv(std::size_t separator)
 	{
 		if (_recvBuffer.size() - _recvOffset > _serverConfig.requestLineMaxLength)
 		{
+			_keepAlive = false;
 			_startResponse(414);
 			return false;
 		}
 	}
 	else if (firstLineEnd - _recvOffset > _serverConfig.requestLineMaxLength)
 	{
+		_keepAlive = false;
 		_startResponse(414);
 		return false;
 	}
@@ -29,6 +31,7 @@ bool ClientSession::_check_size_recv(std::size_t separator)
 	{
 		if (_recvBuffer.size() - _recvOffset > _serverConfig.requestHeaderMaxLength)
 		{
+			_keepAlive = false;
 			_startResponse(431);
 			return false;
 		}
@@ -37,6 +40,7 @@ bool ClientSession::_check_size_recv(std::size_t separator)
 	headerSize = separator + 4 - _recvOffset;
 	if (headerSize > _serverConfig.requestHeaderMaxLength)
 	{
+		_keepAlive = false;
 		_startResponse(431);
 		return false;
 	}
@@ -98,6 +102,7 @@ bool	ClientSession::_processRequestHeaders()
 		{
 			if (_request->getHeader("transfer-encoding") != "chunked")
 				throw std::runtime_error("Invalid Transfer-Encoding.");
+			_lastActivity = std::time(0);
 			_state = READING_CHUNK_SIZE;
 		}
 		else if (_request->hasHeader("content-length"))
@@ -118,20 +123,25 @@ bool	ClientSession::_processRequestHeaders()
 			}
 			if (length > _serverConfig.requestBodyMaxLength || length > _websiteConfig.maxBodySize)
 			{
+				_keepAlive = false;
 				_startResponse(413);
 				return false;
 			}
 			_expectedBodyLength = length;
 			if (length == 0)
-				_completedRequest();
+				_processRequest();
 			else
+			{
+				_lastActivity = std::time(0);
 				_state = READING_BODY;
+			}
 		}
 		else
-			_completedRequest();
+			_processRequest();
 	}
 	catch (const std::exception&)
 	{
+		_keepAlive = false;
 		_startResponse(400);
 		return false;
 	}
@@ -151,7 +161,7 @@ bool	ClientSession::_processRequestBody()
 	}
 	if (_request->getBody().size() < _expectedBodyLength)
 		return false;
-	_completedRequest();
+	_processRequest();
 	return true;
 }
 
@@ -168,6 +178,7 @@ bool	ClientSession::_processChunkSize()
 		sizeLine.erase(extension);
 	if (sizeLine.empty())
 	{
+		_keepAlive = false;
 		_startResponse(400);
 		return false;
 	}
@@ -185,12 +196,14 @@ bool	ClientSession::_processChunkSize()
 			digit = c - 'A' + 10;
 		else
 		{
+			_keepAlive = false;
 			_startResponse(400);
 			return false;
 		}
 		if (_currentChunkSize >
 			(std::numeric_limits<std::size_t>::max() - digit) / 16)
 		{
+			_keepAlive = false;
 			_startResponse(400);
 			return false;
 		}
@@ -219,6 +232,7 @@ bool	ClientSession::_processChunkData()
 	if (_request->getBody().size() > _serverConfig.requestBodyMaxLength
 		|| _request->getBody().size() > _websiteConfig.maxBodySize)
 	{
+		_keepAlive = false;
 		_startResponse(413);
 		return false;
 	}
@@ -234,6 +248,7 @@ bool	ClientSession::_processChunkCRLF()
 		return false;
 	if (_recvBuffer.compare(_recvOffset, 2, "\r\n") != 0)
 	{
+		_keepAlive = false;
 		_startResponse(400);
 		return false;
 	}
@@ -251,21 +266,11 @@ bool	ClientSession::_processChunkTrailers()
 	if (lineEnd == _recvOffset)
 	{
 		_recvOffset += 2;
-		_completedRequest();
+		_processRequest();
 		return true;
 	}
 	_recvOffset = lineEnd + 2;
 	return true;
-}
-
-// Once the request is complete, we reinitialize the reading and trigger _processRequest.
-void	ClientSession::_completedRequest()
-{
-	_compactRecvBuffer();
-	_expectedBodyLength = 0;
-	_currentChunkSize = 0;
-	_currentChunkRead = 0;
-	_processRequest();
 }
 
 

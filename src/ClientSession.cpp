@@ -19,9 +19,9 @@ ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& web
 	_recvBuffer(),
 	_sendBuffer(),
 	_sendOffset(0),
-	_state(READING_REQUEST),
+	_state(WAITING),
 	_lastActivity(std::time(0)),
-	_closeAfterResponse(false),
+	_keepAlive(true),
 	_recurseLevel(0)
 {
 	_webServer.addNewClient(this);
@@ -42,7 +42,7 @@ int	ClientSession::getFd() const
 void	ClientSession::checkTimers(std::time_t now)
 {
 	unsigned long	timeout;
-	bool readingBody;
+	bool			readingBody;
 
     readingBody =
         _state == READING_BODY
@@ -51,7 +51,9 @@ void	ClientSession::checkTimers(std::time_t now)
         || _state == READING_CHUNK_CRLF
         || _state == READING_CHUNK_TRAILERS;
 
-	if (_state == READING_REQUEST)
+	if (_state == WAITING)
+		timeout = _serverConfig.keepAliveTime;
+	else if (_state == READING_REQUEST)
 		timeout = _serverConfig.requestHeaderTime;
 	else if (readingBody)
 		timeout = _serverConfig.requestBodyTime;
@@ -64,7 +66,10 @@ void	ClientSession::checkTimers(std::time_t now)
 		return;
 
 	if (_state == READING_REQUEST || readingBody)
+	{
+		_keepAlive = false;
 		_startResponse(408);
+	}
 	else
 		_pendingDelete = true;
 }

@@ -25,4 +25,4 @@ class HTTPRequestParser
 		bool				_checkToken(std::string& token);
 };
 
-#endif
+#endif /* HTTPREQUESTPARSER_HPP */

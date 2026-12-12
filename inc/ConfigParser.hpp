@@ -24,4 +24,4 @@ class ConfigParser
 
 };
 
-#endif
+#endif /* CONFIGPARSER_HPP */

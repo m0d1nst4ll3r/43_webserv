@@ -40,6 +40,20 @@ void	ClientSession::_processCGI()
 	}
 }
 
+void	ClientSession::_internalRedirect(const std::string& path)
+{
+	// Check recurse depth
+	if (++_recurseLevel > _serverConfig.cgiRecurseLimit)
+	{
+		_startResponse(500);
+		return;
+	}
+	// Change request target
+	_request->redirect(_request->getRealTarget() + '/' + path);
+	// Go another round
+	_processRequest();
+}
+
 // Attempt to open and read static file
 // Upon success or failure, starts a response
 void	ClientSession::_processGET()
@@ -63,27 +77,24 @@ void	ClientSession::_processGET()
 	else
 	{
 		const LocationConfig*	config = _request->getConfig();
-		// Fetch index file
-		std::string				indexFile;
-		if (config && !config->index.empty())
-			indexFile = config->index;
-		else if (!_websiteConfig.index.empty()) // /!\ The entire indexFile block is unfinished: have to prepend root path
-			indexFile = _websiteConfig.index;   // /!\ The full path will have to go to internal redirect function anyway
-		else
-			indexFile = _serverConfig.defaultIndex;
-		// Try to serve index file
-		ret = _readFile(indexFile, body);
-		if (ret == SUCCESS)
-		{
-			_startResponse(200, indexFile, body);
-			return ;
-		}
-		// If we can't serve the index file and autoindex is on, generate autoindex page
+		// Check autoindex directive: if it is on, generate autoindex page
 		if (config && config->autoindex)
 			_processGETAutoIndex();
-		// Default to 403
+		// Else, local redirect with index file
 		else
-			_startResponse(403);
+		{
+			// Internal redirect with index file
+			// Seek index in:
+			// 1. Location config
+			// 2. Global config
+			// 3. Server default config
+			if (config && !config->index.empty())
+				_internalRedirect(config->index);
+			else if (!_websiteConfig.index.empty())
+				_internalRedirect(_websiteConfig.index);
+			else
+				_internalRedirect(_serverConfig.defaultIndex);
+		}
 	}
 }
 
@@ -270,16 +281,17 @@ void	ClientSession::_processRequest()
 		return;
 	}
 
-	// Handle Connection header and _closeAfterResponse flag
-	// Note: this is basic and does not handle Connection header with comma separated list
-	// Will change when we have _connectionTokens vector
-    if ((_request->getProtocol() == "HTTP/1.1" && _request->hasHeader("connection") && _request->getHeader("connection") == "close")
-        || (_request->getProtocol() == "HTTP/1.0" && (!_request->hasHeader("connection") || _request->getHeader("connection") != "keep-alive")))
-        _closeAfterResponse = true;
+	// Handle Connection and _keepAlive flag
+    if ((_request->getProtocol() == "HTTP/1.1" && _request->hasConnectionToken("close"))
+        || (_request->getProtocol() == "HTTP/1.0" && !_request->hasConnectionToken("keep-alive")))
+        _keepAlive = false;
 
 	// Check if method is handled by server
 	if (std::find(_serverConfig.serverMethods.begin(), _serverConfig.serverMethods.end(), method) == _serverConfig.serverMethods.end())
 		_startResponse(501);
+	// Check if expect header is present (do not handle for now)
+	else if (_request->hasHeader("expect"))
+		_startResponse(417);
 	// Check if location is a redirect
 	else if (config && config->redirectCode)
 		_startResponse(config->redirectCode, config->redirect);

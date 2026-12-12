@@ -23,4 +23,4 @@ std::string		formatIPv6(const in6_addr& addr);
 
 int				writeFile(int fd,const std::string& body);
 
-#endif
+#endif /* UTILS_HPP */
