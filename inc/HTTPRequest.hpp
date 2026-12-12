@@ -50,6 +50,7 @@ class HTTPRequest
 	std::string							_query;
 	std::string							_protocol;
 	std::map<std::string, std::string>	_headers;
+	std::vector<std::string>			_connectionTokens;
 	std::string							_body;
 	const LocationConfig*				_config;
 };

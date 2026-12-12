@@ -26,21 +26,26 @@ void	ClientSession::_handleEpollin()
 	}
 }
 
-// WIP Note: should change strings to vector<char> to handle null bytes (what if we receive a binary with POST?)
 void	ClientSession::_handleEpollout()
 {
+	
 	try
 	{
-		_sendOffset += _socket.send(_sendBuffer.c_str() + _sendOffset, _sendBuffer.size() - _sendOffset);
-		if (_sendOffset == _sendBuffer.size()) // all sent, close (for now)
-			_pendingDelete = true;
+		ssize_t	sent = 0;
+		_socket.send(_sendBuffer.c_str() + _sendOffset, _sendBuffer.size() - _sendOffset, sent);
+		
+		_sendOffset += sent;
 	}
-	catch(const std::exception& e)
-	{ // Just close connection for now
+	catch (const std::exception& e)
+	{
 		_pendingDelete = true;
+		return ;
 	}
-	
+
+	if (_sendOffset == _sendBuffer.size())
+		_pendingDelete = true;
 }
+
 
 // ListenSocket event handler:
 //

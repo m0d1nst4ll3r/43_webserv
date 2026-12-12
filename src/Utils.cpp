@@ -1,11 +1,10 @@
 #include "Utils.hpp"
 #include <string>
 #include <stdexcept>
-#include <algorithm>
-#include <cstring>
 #include <cerrno>
-#include <fcntl.h>
 #include <netinet/in.h>
+#include <unistd.h>
+#include <algorithm>
 
 void validate_semicolon(const std::string& line, const std::string& name)
 {
@@ -85,60 +84,24 @@ char	toHexDigit(unsigned char c)
 	return c - 'A' + 10;
 }
 
-// c assumed to be between 0 and 15
-unsigned char	dtoh(unsigned char c)
+int	writeFile(int fd, const std::string& body)
 {
-	if (c < 10)
-		return c + '0';
-	return c - 10 + 'a';
-}
+	std::size_t totalWritten = 0;
 
-void	fdAddFlags(int fd, int flags)
-{
-	int oldFlags = ::fcntl(fd, F_GETFL);
-	if (oldFlags < 0)
-		throw std::runtime_error("fcntl getfl failed: " + std::string(std::strerror(errno)));
-	if (::fcntl(fd, F_SETFL, oldFlags | flags) < 0)
-		throw std::runtime_error("fcntl setfl failed: " + std::string(std::strerror(errno)));
-}
-
-std::string	formatIPv4(const in_addr& addr)
-{
-	const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&addr);
-	std::string	result;
-	for (int i = 0; i < 4; ++i)
+	while (totalWritten < body.size())
 	{
-		if (i)
-			result.push_back('.');
-		result.append(toString(static_cast<int>(bytes[i])));
-	}
-	return result;
-}
+		ssize_t ret = write(fd, body.data() + totalWritten,
+			body.size() - totalWritten);
 
-std::string	formatIPv6(const in6_addr& addr)
-{
-	const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&addr);
-	std::string	result;
-	bool		print = false;
-	for (int i = 0; i < 16; ++i)
-	{
-		if (i && (i % 2 == 0))
+		if (ret <= 0)
 		{
-			result.push_back(':');
-			print = false;
+			close(fd);
+			return (1);
 		}
-		unsigned char	first = bytes[i] / 16;
-		unsigned char	second = bytes[i] % 16;
-		if (first || print)
-		{
-			result.push_back(dtoh(first));
-			print = true;
-		}
-		if (second || print || (i && i % 2 == 1))
-		{
-			result.push_back(dtoh(second));
-			print = true;
-		}
+
+		totalWritten += ret;
 	}
-	return result;
+
+	close(fd);
+	return (0);
 }

@@ -7,6 +7,7 @@
 #include <string>
 #include <map>
 #include <vector>
+#include <iostream>
 
 std::string	ClientSession::_getContentType(const std::string& file)
 {

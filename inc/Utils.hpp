@@ -21,4 +21,6 @@ char			toHexDigit(unsigned char c);
 std::string		formatIPv4(const in_addr& addr);
 std::string		formatIPv6(const in6_addr& addr);
 
+int				writeFile(int fd,const std::string& body);
+
 #endif

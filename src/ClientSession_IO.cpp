@@ -37,26 +37,39 @@ namespace
 		return SUCCESS;
 	}
 
-	// Test file existence, perms, type, size
-	FileStatus	_testFileRead(const std::string& filePath, off_t maxSize)
+FileStatus	ClientSession::_testFilePost(const std::string& filePath)
+{
+	struct stat info;
+	std::size_t	filename = filePath.find_last_of('/');
+	std::string	parent = filePath.substr(0, filename);
+
+	// Check parent directory
+	if (stat(parent.c_str(), &info) == -1)
 	{
-		struct stat info;
-		if (::stat(filePath.c_str(), &info))
-		{
-			if (errno == EACCES || errno == EPERM)
-				return NOPERMS;
-			if (errno == ENOENT || errno == ENOTDIR)
-				return NOEXIST;
-			return UNKNOWNERR;
-		}
-		if (S_ISDIR(info.st_mode))
-			return ISFOLDER;
+		if (errno == ENOENT)
+			return NOEXIST;
+		if (errno == EACCES)
+			return NOPERMS;
+		return UNKNOWNERR;
+	}
+	// Check if it's a directory
+	if (!S_ISDIR(info.st_mode))
+		return NOREG;
+
+	// Check target if it already exists
+	if (stat(filePath.c_str(), &info) == 0)
+	{
 		if (!S_ISREG(info.st_mode))
 			return NOREG;
-		if (info.st_size > maxSize)
-			return TOOBIG;
-		return SUCCESS;
 	}
+	else
+	{
+		if (errno == EACCES)
+			return NOPERMS;
+		if (errno != ENOENT)
+			return UNKNOWNERR;
+	}
+	return SUCCESS;
 }
 
 FileStatus	ClientSession::_testFileCGI(const std::string& scriptPath, const std::string& binPath)
@@ -85,7 +98,6 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 	// Open file
 	int fd = ::open(filepath.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
 
-	// Open errors
 	if (fd == -1)
 	{
 		if (errno == EACCES || errno == EPERM)
@@ -94,7 +106,7 @@ FileStatus	ClientSession::_readFile(const std::string& filepath, std::string& bu
 			return NOEXIST;
 		return UNKNOWNERR;
 	}
-
+	// Constructing object with correct fd.
 	FileDescriptor file(fd);
 
 	// Read file

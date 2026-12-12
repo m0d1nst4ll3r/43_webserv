@@ -36,13 +36,16 @@ ClientSocket::~ClientSocket()
 // Calls a single send()
 // Normally, send() will send at least one byte, if the socket was polled
 // If send() does not send at least one byte, throw to indicate failure (the connection should be closed)
-size_t	ClientSocket::send(const char* buf, size_t size)
+void	ClientSocket::send(const char* buf, size_t size,  ssize_t& sent)
 {
-	ssize_t	ret;
-	ret = ::send(_sockfd.fd, buf, size, 0);
-	if (ret < 1)
-		throw std::runtime_error("send failed: " + std::string(std::strerror(errno)));
-	return ret;
+	// Trying to send.
+	ssize_t	ret = ::send(_sockfd.fd, buf, size, 0);
+		
+	if (ret <= 0)
+		throw std::runtime_error("send() failed");
+	
+	sent = ret;
+	return ;
 }
 
 // Calls a single recv()

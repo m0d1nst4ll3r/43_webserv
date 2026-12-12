@@ -46,7 +46,7 @@ class ClientSocket
 	~ClientSocket();
 
 	// IO methods
-	size_t			send(const char* buf, size_t size);
+	void			send(const char* buf, size_t size, ssize_t& sent);
 	ReceiveResult	recv();
 
 	// Epoll methods

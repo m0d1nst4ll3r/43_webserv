@@ -34,13 +34,13 @@ enum ClientSessionState
 // Used for readFile readDir functions
 enum FileStatus
 {
-	SUCCESS,	// 200
-	ISFOLDER,	// 403 or 200 (autoindex)
-	NOEXIST,	// 404
-	NOPERMS,	// 403
-	NOREG,		// 403
-	TOOBIG,		// 500
-	UNKNOWNERR	// 500
+	SUCCESS,		// 200
+	ISFOLDER,		// 403 or 200 (autoindex)
+	NOEXIST,		// 404
+	NOPERMS,		// 403
+	NOREG,			// 403
+	TOOBIG,			// 500
+	UNKNOWNERR		// 500
 };
 
 // Used in directory listing
@@ -108,11 +108,14 @@ class ClientSession : public IOChannel
 	void			_processCGI();
 	void			_processGET();
 	void			_processPOST();
+	void			_postFileAlreadyExist(const std::string& filePath, const std::string& body);
+	FileStatus		_fileDelete();
 	void			_processDELETE();
 	void			_processRequest();
 
 	// File & Dir reading
 	FileStatus		_testFileCGI(const std::string& scriptPath, const std::string& binPath);
+	FileStatus		_testFilePost(const std::string& filePath);
 	FileStatus		_readFile(const std::string& filepath, std::string& buf);
 	bool			_getFileInfo(const std::string& filePath, FileInfo& fileInfo, bool& isDir);
 	FileStatus		_readDir(const std::string& dirPath, std::map<std::string, FileInfo>& files, std::map<std::string, std::time_t>& directories);
