@@ -1,11 +1,11 @@
 #ifndef IOCHANNEL_HPP
 #define IOCHANNEL_HPP
 
-#include "EpollInstance.hpp"
-#include "ServerConfig.hpp"
-#include "Config.hpp"
-#include <ctime>
 #include <stdint.h>
+#include <ctime>
+
+class EpollInstance;
+class ServerConfig;
 
 // Interface class for ListenSocket, ClientSession, CGICall
 //
@@ -16,7 +16,6 @@ class IOChannel
 {
 	public:
 
-	IOChannel(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll);
 	virtual ~IOChannel();
 
 	virtual void	handleEvent(uint32_t events) = 0;
@@ -25,10 +24,17 @@ class IOChannel
 
 	protected:
 
+	IOChannel(const ServerConfig& serverConfig, EpollInstance& epoll);
+
 	const ServerConfig&	_serverConfig;
-	const Config&		_websiteConfig;
 	EpollInstance&		_epoll;
 	bool				_pendingDelete;
+
+	private :
+
+	// IOChannel objects cannot be copied
+	IOChannel(const IOChannel&);
+	IOChannel& operator=(const IOChannel&);
 };
 
 #endif /* IOCHANNEL_HPP */

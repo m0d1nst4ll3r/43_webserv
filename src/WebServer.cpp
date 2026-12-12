@@ -43,7 +43,7 @@ namespace
 
 WebServer::WebServer(const std::string& configFile)
 : _serverConfig(),
-	_websiteConfigs(ConfigParser::parse(configFile)),
+	_websiteConfigs(ConfigParser::parse(configFile, _serverConfig)),
 	_epoll(),
 	_ioChannels(),
 	_lsocks(),
@@ -81,7 +81,7 @@ void	WebServer::run()
 	while (gServerRunning)
 	{
 		// 1. Wait
-		int numSockets = _epoll.wait(1000); // 1s timeout
+		int numSockets = _epoll.wait(_serverConfig.msServerLoopTimeout);
 		// 2. Handle all events
 		for (int i = 0; gServerRunning && i < numSockets; ++i)
 			reinterpret_cast<IOChannel*>(_epoll[i].data.ptr)->handleEvent(_epoll[i].events);
@@ -89,15 +89,15 @@ void	WebServer::run()
 		for (std::vector<IOChannel*>::iterator it = _ioChannels.begin(); gServerRunning && it != _ioChannels.end(); ++it)
 			(*it)->checkTimers(std::time(0));
 		// 4. Execute pending deletions
-		for (std::vector<IOChannel*>::iterator it = _ioChannels.begin(); gServerRunning && it != _ioChannels.end(); ++it)
+		for (std::vector<IOChannel*>::iterator it = _ioChannels.begin(); gServerRunning && it != _ioChannels.end();)
 		{
 			if ((*it)->pendingDelete())
 			{
 				delete *it;
 				it = _ioChannels.erase(it);
-				if (it == _ioChannels.end())
-					break;
 			}
+			else
+				++it;
 		}
 	}
 }
@@ -133,4 +133,9 @@ void	WebServer::addNewCGI(IOChannel* cgi)
 bool	WebServer::isListening() const
 {
 	return _listening;
+}
+
+void	WebServer::setStop()
+{
+	gServerRunning = true;
 }

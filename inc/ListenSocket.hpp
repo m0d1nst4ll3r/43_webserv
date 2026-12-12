@@ -1,18 +1,17 @@
 #ifndef LISTENSOCKET_HPP
 #define LISTENSOCKET_HPP
 
-#include "Config.hpp"
-#include "ServerConfig.hpp"
-#include "WebServer.hpp"
 #include "IOChannel.hpp"
 #include "FileDescriptor.hpp"
-#include "EpollInstance.hpp"
 #include <string>
 #include <sys/socket.h>
-#include <ctime>
 #include <stdint.h>
+#include <ctime>
 
 class WebServer;
+class Config;
+class ServerConfig;
+class EpollInstance;
 
 // ListenSocket lifecycle:
 //
@@ -37,7 +36,9 @@ class ListenSocket : public IOChannel
 	void enable();
 
 	// Getter
-	int	getFd();
+	int					getFd() const;
+	int					getPort() const;
+	const std::string&	getInterface() const;
 
 	// IOChannel interface
 	virtual void	handleEvent(uint32_t events);
@@ -46,6 +47,7 @@ class ListenSocket : public IOChannel
 	private:
 
 	WebServer&		_webServer;
+	const Config&	_websiteConfig;
 	std::string		_interface;
 	int				_port;
 	FileDescriptor	_sockfd;

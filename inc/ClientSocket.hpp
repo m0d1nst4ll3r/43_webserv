@@ -2,12 +2,13 @@
 #define CLIENTSOCKET_HPP
 
 #include "FileDescriptor.hpp"
-#include "ListenSocket.hpp"
-#include "EpollInstance.hpp"
 #include "IOChannel.hpp"
 #include <string>
+#include <sys/socket.h>
 
 class ClientSession;
+class EpollInstance;
+class ListenSocket;
 
 // ClientSocket lifecycle:
 //
@@ -27,17 +28,24 @@ class ClientSocket
 	~ClientSocket();
 
 	// IO methods
-	size_t		send(const char* buf, size_t size);
+	ssize_t		send(const char* buf, size_t size);
 	std::string	recv();
 
 	// Epoll methods
 	void	setRecv();
 	void	setSend();
+	void	setNone();
 
 	// Getter
-	int getFd() const;
+	int 		getFd() const;
+	std::string	getClientIPAddress() const;
+	std::string	getIPAddress() const;
 
 	private:
+
+	// ClientSocket objects cannot be copied
+	ClientSocket(const ClientSocket&);
+	ClientSocket& operator=(const ClientSocket&);
 
 	EpollInstance*			_epoll;
 	ClientSession&			_clientSession;

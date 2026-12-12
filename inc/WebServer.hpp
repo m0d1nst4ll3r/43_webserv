@@ -1,14 +1,14 @@
 #ifndef WEBSERVER_HPP
 #define WEBSERVER_HPP
 
-#include "Config.hpp"
 #include "ServerConfig.hpp"
 #include "EpollInstance.hpp"
 #include "IOChannel.hpp"
-#include "ListenSocket.hpp"
 #include <string>
 #include <vector>
 
+class ListenSocket;
+class Config;
 class ListenSocket;
 
 class WebServer
@@ -31,7 +31,14 @@ class WebServer
 	// Getter
 	bool	isListening() const;
 
+	// Used in case of CGI child failure
+	void	setStop();
+
 	private:
+
+	// WebServer object cannot be copied
+	WebServer(const WebServer&);
+	WebServer& operator=(const WebServer&);
 
 	const ServerConfig				_serverConfig;
 	const std::vector<Config>		_websiteConfigs;

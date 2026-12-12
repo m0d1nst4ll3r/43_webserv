@@ -11,7 +11,6 @@
 // 1. Create epoll instance at startup, allowing epoll event registration
 // 2. Wait will be called in a loop by web server
 // 3. Close epoll instance at exit
-
 class EpollInstance
 {
 	public:
@@ -36,6 +35,10 @@ class EpollInstance
 	struct epoll_event operator[](int i) const;
 
 	private:
+
+	// EpollInstance objects cannot be copied
+	EpollInstance(const EpollInstance&);
+	EpollInstance& operator=(const EpollInstance&);
 
 	std::vector<struct epoll_event>	_events;
 	FileDescriptor					_epollfd;

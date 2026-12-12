@@ -2,19 +2,27 @@
 CFILES		= main.cpp \
 			  CGICall.cpp \
 			  ClientSession.cpp \
+			  ClientSession_AutoIndex.cpp \
+			  ClientSession_CGI.cpp \
+			  ClientSession_Epoll.cpp \
+			  ClientSession_IO.cpp \
+			  ClientSession_RequestParsing.cpp \
+			  ClientSession_RequestProcessing.cpp \
+			  ClientSession_Response.cpp \
 			  ClientSocket.cpp\
+			  Config.cpp \
+			  ConfigParser.cpp \
 			  EpollInstance.cpp \
 			  FileDescriptor.cpp \
 			  HTTPRequest.cpp \
-			  HTTPResponse.cpp \
+			  HTTPRequestParser.cpp \
 			  IOChannel.cpp \
 			  ListenSocket.cpp \
-			  WebServer.cpp \
-			  Config.cpp \
 			  LocationConfig.cpp \
-			  ConfigParser.cpp \
 			  LocationParser.cpp \
-			  Utils.cpp
+			  Pipe.cpp \
+			  Utils.cpp \
+			  WebServer.cpp
 
 			  
 SRCDIR		= src

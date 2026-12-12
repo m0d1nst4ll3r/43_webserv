@@ -1,15 +1,3 @@
-/* ************************************************************************** */
-/*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   LocationConfig.hpp                                 :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: ltourbe <ltourbe@student.42.fr>            +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/10/22 18:45:53 by ltourbe           #+#    #+#             */
-/*   Updated: 2026/10/28 18:54:55 by ltourbe          ###   ########.fr       */
-/*                                                                            */
-/* ************************************************************************** */
-
 #ifndef LOCATIONCONFIG_HPP
 #define LOCATIONCONFIG_HPP
 
@@ -22,6 +10,8 @@ class LocationConfig
 		
 		LocationConfig();
 		~LocationConfig();
+		LocationConfig(const LocationConfig& toCopy);
+		LocationConfig& operator=(const LocationConfig& op);
 
 		std::string path;
 		std::vector<std::string> allowedMethods;
@@ -35,10 +25,10 @@ class LocationConfig
 		std::string index;
 
 		bool uploadEnabled;
-		std::string uploadStore;
+		bool deleteEnabled;
 
 		std::string cgiExtension;
 		std::string cgiExecutable;
 };
 
-#endif
+#endif /* LOCATIONCONFIG_HPP */

@@ -1,4 +1,5 @@
 #include "ListenSocket.hpp"
+#include "WebServer.hpp"
 #include "Config.hpp"
 #include "ServerConfig.hpp"
 #include "IOChannel.hpp"
@@ -88,9 +89,10 @@ namespace
 
 //ListenSocket::ListenSocket(const ServerConfig& serverConfig, const WebsiteConfig& websiteConfig, EpollInstance& epoll, const std::string& interface, int port);
 ListenSocket::ListenSocket(const ServerConfig& serverConfig, const Config& websiteConfig, EpollInstance& epoll, WebServer& WebServer, const std::string& interface, int port)
-: IOChannel(serverConfig, websiteConfig, epoll),
+: IOChannel(serverConfig, epoll),
 	_webServer(WebServer),
-	_interface(interface.empty() ? "0.0.0.0" : interface),
+	_websiteConfig(websiteConfig),
+	_interface(interface),
 	_port(port),
 	_sockfd(createSocket(port, interface))
 {
@@ -101,7 +103,6 @@ ListenSocket::ListenSocket(const ServerConfig& serverConfig, const Config& websi
 
 ListenSocket::~ListenSocket()
 {
-	_epoll.del(_sockfd.fd);
 }
 
 // Make sure socket is polled before calling, or call will throw with EAGAIN or EWOULDBLOCK
@@ -125,9 +126,19 @@ void ListenSocket::enable()
 	_epoll.mod(_sockfd.fd, this, EPOLLIN);
 }
 
-int	ListenSocket::getFd()
+int	ListenSocket::getFd() const
 {
 	return _sockfd.fd;
+}
+
+int ListenSocket::getPort() const
+{
+	return _port;
+}
+
+const std::string& ListenSocket::getInterface() const
+{
+	return _interface;
 }
 
 // ListenSocket event handler:
