@@ -8,9 +8,11 @@ class Pipe
 	Pipe();
 	~Pipe();
 
+	// Getters
 	int	readEnd();
 	int	writeEnd();
 
+	// Close pipe ends
 	void	closeRead();
 	void	closeWrite();
 

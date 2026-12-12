@@ -1,5 +1,6 @@
 #include "ClientSession.hpp"
 #include "CGICall.hpp"
+#include "HTTPRequest.hpp"
 #include <sys/epoll.h>
 #include <string>
 

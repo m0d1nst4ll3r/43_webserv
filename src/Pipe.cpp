@@ -24,6 +24,16 @@ Pipe::~Pipe()
 		::close(_writeEnd);
 }
 
+int	Pipe::readEnd()
+{
+	return _readEnd;
+}
+
+int	Pipe::writeEnd()
+{
+	return _writeEnd;
+}
+
 void	Pipe::closeRead()
 {
 	if (_readEnd != -1)

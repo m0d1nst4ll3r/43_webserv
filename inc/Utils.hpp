@@ -18,6 +18,7 @@ void			fdAddFlags(int fd, int flags);
 std::string		toUpper(const std::string& str);
 std::string		toTitleCase(const std::string& str);
 char			toHexDigit(unsigned char c);
+char			toHexDigit(unsigned char c);
 std::string		formatIPv4(const in_addr& addr);
 std::string		formatIPv6(const in6_addr& addr);
 

@@ -203,9 +203,9 @@ namespace
 		if (!extractKeyValuePair(line, pair))
 			return false;
 		// Check special headers for duplicates/validity
-		if (pair.first == "content-type" && (hasHeader(headers, pair.first) || !isValidContentType(pair.second))
-			|| pair.first == "status" && (hasHeader(headers, pair.first) || !isValidStatus(pair.second))
-			|| pair.first == "location" && (hasHeader(headers, pair.first) || !isValidLocation(pair.second)))
+		if ((pair.first == "content-type" && (hasHeader(headers, pair.first) || !isValidContentType(pair.second)))
+			|| (pair.first == "status" && (hasHeader(headers, pair.first) || !isValidStatus(pair.second)))
+			|| (pair.first == "location" && (hasHeader(headers, pair.first) || !isValidLocation(pair.second))))
 			return false;
 		// Add header if all is valid
 		// Do not add headers we don't want to forward
@@ -370,7 +370,7 @@ bool	ClientSession::_parseCGIResponse(const std::string& cgiResponse, std::vecto
 void	ClientSession::_internalRedirectCGI(const std::string& target)
 {
 	// Check recurse depth
-	if (++_recurseLevel > _serverConfig.cgiRecurseLimit)
+	if (static_cast<unsigned long>(++_recurseLevel) > _serverConfig.cgiRecurseLimit)
 	{
 		_startResponse(500);
 		return;

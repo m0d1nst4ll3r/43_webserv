@@ -43,7 +43,7 @@ void	ClientSession::_processCGI()
 void	ClientSession::_internalRedirect(const std::string& path)
 {
 	// Check recurse depth
-	if (++_recurseLevel > _serverConfig.cgiRecurseLimit)
+	if (static_cast<unsigned long>(++_recurseLevel) > _serverConfig.cgiRecurseLimit)
 	{
 		_startResponse(500);
 		return;
@@ -282,9 +282,9 @@ void	ClientSession::_processRequest()
 	}
 
 	// Handle Connection and _keepAlive flag
-    if ((_request->getProtocol() == "HTTP/1.1" && _request->hasConnectionToken("close"))
-        || (_request->getProtocol() == "HTTP/1.0" && !_request->hasConnectionToken("keep-alive")))
-        _keepAlive = false;
+	if ((_request->getProtocol() == "HTTP/1.1" && _request->hasConnectionToken("close"))
+		|| (_request->getProtocol() == "HTTP/1.0" && !_request->hasConnectionToken("keep-alive")))
+		_keepAlive = false;
 
 	// Check if method is handled by server
 	if (std::find(_serverConfig.serverMethods.begin(), _serverConfig.serverMethods.end(), method) == _serverConfig.serverMethods.end())

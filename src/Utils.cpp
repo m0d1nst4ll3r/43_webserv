@@ -2,9 +2,11 @@
 #include <string>
 #include <stdexcept>
 #include <cerrno>
+#include <cstring>
 #include <netinet/in.h>
 #include <unistd.h>
 #include <algorithm>
+#include <fcntl.h>
 
 void validate_semicolon(const std::string& line, const std::string& name)
 {
@@ -104,4 +106,62 @@ int	writeFile(int fd, const std::string& body)
 
 	close(fd);
 	return (0);
+}
+
+void	fdAddFlags(int fd, int flags)
+{
+	int oldFlags = ::fcntl(fd, F_GETFL);
+	if (oldFlags < 0)
+		throw std::runtime_error("fcntl getfl failed: " + std::string(std::strerror(errno)));
+	if (::fcntl(fd, F_SETFL, oldFlags | flags) < 0)
+		throw std::runtime_error("fcntl setfl failed: " + std::string(std::strerror(errno)));
+}
+
+// c assumed to be between 0 and 15
+unsigned char	toHexChar(unsigned char c)
+{
+	if (c < 10)
+		return c + '0';
+	return c - 10 + 'a';
+}
+
+std::string	formatIPv4(const in_addr& addr)
+{
+	const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&addr);
+	std::string	result;
+	for (int i = 0; i < 4; ++i)
+	{
+		if (i)
+			result.push_back('.');
+		result.append(toString(static_cast<int>(bytes[i])));
+	}
+	return result;
+}
+
+std::string	formatIPv6(const in6_addr& addr)
+{
+	const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&addr);
+	std::string	result;
+	bool		print = false;
+	for (int i = 0; i < 16; ++i)
+	{
+		if (i && (i % 2 == 0))
+		{
+			result.push_back(':');
+			print = false;
+		}
+		unsigned char	first = bytes[i] / 16;
+		unsigned char	second = bytes[i] % 16;
+		if (first || print)
+		{
+			result.push_back(toHexChar(first));
+			print = true;
+		}
+		if (second || print || (i && i % 2 == 1))
+		{
+			result.push_back(toHexChar(second));
+			print = true;
+		}
+	}
+	return result;
 }

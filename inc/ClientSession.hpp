@@ -7,6 +7,8 @@
 #include <stdint.h>
 #include <ctime>
 #include <map>
+#include <vector>
+#include <string>
 
 class ClientSocket;
 class FileDescriptor;

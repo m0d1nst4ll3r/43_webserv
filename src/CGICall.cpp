@@ -87,10 +87,10 @@ void	CGICall::checkTimers(std::time_t now)
 {
 	// First, check timers
 	// Timed out
-	if ((_state == READING || _state == WRITING) && now - _startTime > _serverConfig.cgiExecutionTime)
+	if ((_state == READING || _state == WRITING) && now - _startTime > static_cast<std::time_t>(_serverConfig.cgiExecutionTime))
 		_cgiError(504);
 	// SIGTERM did not work
-	else if (_state == TERM && now - _startTime > _serverConfig.cgiKillTime)
+	else if (_state == TERM && now - _startTime > static_cast<std::time_t>(_serverConfig.cgiKillTime))
 	{
 		// Escalate to SIGKILL, reset timer
 		kill(_pid, SIGKILL);
@@ -98,7 +98,7 @@ void	CGICall::checkTimers(std::time_t now)
 		_startTime = std::time(0);
 	}
 	// SIGKILL also did not work (extremely unlikely to ever happen)
-	else if (_state == KILL && now - _startTime > _serverConfig.cgiKillWaitTime)
+	else if (_state == KILL && now - _startTime > static_cast<std::time_t>(_serverConfig.cgiKillWaitTime))
 		_pendingDelete = true; // Just give up and reap self
 
 	// Then, check child exit state
@@ -244,7 +244,7 @@ std::vector<std::string>	CGICall::_buildEnv(const ServerConfig& serverConfig, co
 	return env;
 }
 
-std::vector<char*>	_transformToCharP(const std::vector<std::string>& vec)
+std::vector<char*>	CGICall::_transformToCharP(const std::vector<std::string>& vec)
 {
 	std::vector<char*>	cvec;
 	for (std::vector<std::string>::const_iterator it = vec.begin(); it != vec.end(); ++it)
