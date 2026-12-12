@@ -91,44 +91,6 @@ If the error happens inside a session and there is still the possibility to retu
 
 This should be ok for now, but we have to make sure.
 
-#### Write startResponse function for CGI
-
-There are 4 types of outcomes to a CGI:
-
-1. Invalid Syntax
-
-In this case, just return a 502 response. This is the easiest case. This happens because the CGI responded with bad syntax, or illegal header/body combinations.
-
-2. HTTP Redirection - Basic
-
-Extremely easy case.
-
-The CGI returns _only_ a `Location` header with an address that is not local, with _nothing_ else. No body, no `Status`. The server then handles the redirection itself with a `302`.
-
-3. CGI Document
-
-Easy case.
-
-The CGI returns headers and a body. The CGI response is just transmitted as-is, provided it is valid. (see 1.)
-
-If the headers contain `Location`, it has to be an absolute URL (e.g `http://example.com`, or it is an internal redirect), and there _must_ be a `Status` header with a `3xx` code, and a body (or it is a basic Client Redirection, see #2).
-
-The `Status` header tells us what code to return (its value is checked), or in its absence, return `200 OK` (in the absence of `Location`). Any `Content-Length` header should be discarded and reconstructed. Some headers like `Connection` should not be included (a CGI does not tell the server how to handle the connection).
-
-4. Internal redirect
-
-This is the hardest (but still easy if done well) case. The CGI returns a `Location` header (and ONLY that one) with no body and a local address (e.g `/img/cat.png?q=2`).
-
-The request needs to be regenerated from this data and processed once more. It _can_ be another CGI. There is a chain limit (currently 10).
-
-Conclusion:
-
-Response #1 is a simple error response. Response #2 is a simple `302`. Response #3 is whatever the script says, and is the special case where we need a special response production because we don't want to overwrite `Content-Type` or find a status description ourselves.
-
-Response #4 just restarts a request and does not even touch the response part of the code.
-
-Response #3 is the only special case and requires in-depth knowledge of exactly what can be included in a CGI response and how to handle `Content-Type`, `Content-Length`, `Connection`, and other important headers.
-
 #### Fix style differences/problems
 
 In ways to indent class descriptions, empty functions, initializer lists, private functions/attribute names.
