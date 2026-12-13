@@ -14,6 +14,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <algorithm>
+#include <cerrno>
 
 void	ClientSession::_processCGI()
 {
