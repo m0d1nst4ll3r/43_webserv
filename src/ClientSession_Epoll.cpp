@@ -89,10 +89,13 @@ void	ClientSession::_handleEpollout()
 void	ClientSession::handleEvent(uint32_t events)
 {
 	// Error on socket, or client half-close while nothing is happening
-	if (events & EPOLLERR)
+	if (events & (EPOLLERR | EPOLLHUP))
 	{
 		if (_cgiCall) // Don't leave CGI Call hanging
+		{
 			_cgiCall->emergencyStop();
+			_cgiCall = 0;
+		}
 		_pendingDelete = true;
 	}
 	else

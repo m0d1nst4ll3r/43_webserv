@@ -203,10 +203,10 @@ void	CGICall::handleEvent(uint32_t events)
 	if (events & EPOLLERR || (_state == WRITING && events & EPOLLHUP))
 		_cgiError(500);
 	// EPOLLOUT only comes in when writing
-	else if (events & EPOLLOUT)
+	else if (events & EPOLLOUT && _state == WRITING)
 		_writeToCGI();
 	// EPOLLIN only comes in when reading
-	else if (events & EPOLLIN)
+	else if (events & EPOLLIN && _state == READING)
 		_readFromCGI();
 }
 

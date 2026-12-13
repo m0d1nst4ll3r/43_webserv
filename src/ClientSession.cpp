@@ -1,6 +1,7 @@
 #include "ClientSession.hpp"
 #include "HTTPRequest.hpp"
 #include "WebServer.hpp"
+#include "CGICall.hpp"
 #include <ctime>
 
 // WIP - No WebsiteConfig class yet
@@ -32,6 +33,11 @@ ClientSession::~ClientSession()
 	_webServer.removeClient();
 	if (_request)
 		delete _request;
+	if (_cgiCall)
+	{
+		_cgiCall->emergencyStop();
+		_cgiCall = 0;
+	}
 }
 
 int	ClientSession::getFd() const

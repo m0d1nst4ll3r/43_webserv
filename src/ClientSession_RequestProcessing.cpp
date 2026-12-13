@@ -30,14 +30,26 @@ void	ClientSession::_processCGI()
 		_startResponse(500);
 	else
 	{
-		// Swap state
-		_state = WAITING_CGI;
-		// Unregister epoll
-		_socket.setNone();
-		// Create CGICall object: it will create pipes and handle everything
-		_cgiCall = new CGICall(_webServer, _serverConfig, _epoll, *this, *_request, _websiteConfig.serverName.empty() ? _socket.getIPAddress() : _websiteConfig.serverName, _parentSocket.getPort(), _socket.getClientIPAddress());
-		// Let server add CGICall object to its watch list
-		_webServer.addNewCGI(_cgiCall);
+		try
+		{
+			// Swap state
+			_state = WAITING_CGI;
+			// Unregister epoll
+			_socket.setNone();
+			// Create CGICall object: it will create pipes and handle everything
+			_cgiCall = new CGICall(_webServer, _serverConfig, _epoll, *this, *_request, _websiteConfig.serverName.empty() ? _socket.getIPAddress() : _websiteConfig.serverName, _parentSocket.getPort(), _socket.getClientIPAddress());
+			// Let server add CGICall object to its watch list
+			_webServer.addNewCGI(_cgiCall);
+		}
+		catch (const std::exception& e)
+		{
+			if (_cgiCall)
+			{
+				_cgiCall->emergencyStop();
+				_cgiCall = 0;
+			}
+			_startResponse(500);
+		}
 	}
 }
 

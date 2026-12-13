@@ -24,6 +24,10 @@ The right solution might be to simply try/catch _inside_ of `_processRequest()`.
 
 This would also be a problem anyway since we are inside of EPOLLIN handler which also has a try/catch.
 
+#### Address more exception logic errors
+
+If CGICall.cpp line 78 (epoll add) throws, child is left by itself and will eventually become a zombie (if it even exits). Basically impossible occurence, buuuuuut...
+
 #### Reset errno
 
 Anytime we use errno in a way where it's not guaranteed to have been set right before, clear its value first, or else we might catch old errno values.
