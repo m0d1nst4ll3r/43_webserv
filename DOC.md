@@ -146,7 +146,7 @@ This works like an `alias`, meaning that location `/img` with root `./www/files`
 
 `allowed_methods <method>`
 
-`<method>`: comma-separated list of `GET`, `POST`, `DELETE` - can be empty to disallow any method.
+`<method>`: space separated list of `GET`, `POST`, `DELETE` - can be empty to disallow any method.
 
 Defines which methods are accepted or rejected for this location.
 

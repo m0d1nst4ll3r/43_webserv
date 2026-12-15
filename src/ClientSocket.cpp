@@ -17,7 +17,7 @@
 // Also set new socket to O_NONBLOCK and O_CLOEXEC (accept4() is not an allowed function)
 // This might throw if ListenSocket has no pending connection, which is possible even with polling
 ClientSocket::ClientSocket(EpollInstance& epoll, ClientSession& clientSession, ListenSocket& lsock)
-: _epoll(&epoll),
+: _epoll(epoll),
 	_clientSession(clientSession),
 	_clientAddr(),
 	_addrLen(sizeof(_clientAddr)),
@@ -26,7 +26,7 @@ ClientSocket::ClientSocket(EpollInstance& epoll, ClientSession& clientSession, L
 	// Set socket to O_NONBLOCK O_CLOEXEC
 	fdAddFlags(_sockfd.fd, O_NONBLOCK | O_CLOEXEC);
 	// Add socket to epoll (can throw)
-	_epoll->add(_sockfd.fd, &_clientSession, EPOLLIN);
+	_epoll.add(_sockfd.fd, &_clientSession, EPOLLIN);
 }
 
 ClientSocket::~ClientSocket()
@@ -66,19 +66,19 @@ std::string ClientSocket::recv()
 // Change epoll events to reflect READING mode
 void	ClientSocket::setRecv()
 {
-	_epoll->mod(_sockfd.fd, &_clientSession, EPOLLIN);
+	_epoll.mod(_sockfd.fd, &_clientSession, EPOLLIN);
 }
 
 // Change epoll events to reflect WRITING mode
 void	ClientSocket::setSend()
 {
-	_epoll->mod(_sockfd.fd, &_clientSession, EPOLLOUT);
+	_epoll.mod(_sockfd.fd, &_clientSession, EPOLLOUT);
 }
 
 // Change epoll events to reflect CGI mode (waiting)
 void	ClientSocket::setNone()
 {
-	_epoll->mod(_sockfd.fd, &_clientSession, 0);
+	_epoll.mod(_sockfd.fd, &_clientSession, 0);
 }
 
 int	ClientSocket::getFd() const
@@ -105,7 +105,7 @@ std::string	ClientSocket::getClientIPAddress() const
 std::string	ClientSocket::getIPAddress() const
 {
 	struct sockaddr_storage	addr;
-	socklen_t				addrLen;
+	socklen_t				addrLen = sizeof(addr);
 
 	if (::getsockname(_sockfd.fd, reinterpret_cast<sockaddr*>(&addr), &addrLen))
 		throw std::runtime_error("getsockname failed: " + std::string(std::strerror(errno)));

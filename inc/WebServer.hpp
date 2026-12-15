@@ -29,7 +29,8 @@ class WebServer
 	void	addNewCGI(IOChannel* cgi);
 
 	// Getter
-	bool	isListening() const;
+	bool			isListening() const;
+	unsigned char	getReturnvalue() const;
 
 	// Used in case of CGI child failure
 	void	setStop();
@@ -47,6 +48,7 @@ class WebServer
 	std::vector<ListenSocket*>		_lsocks;
 	unsigned int					_numClients;
 	bool							_listening;
+	unsigned char					_returnValue;
 };
 
 #endif /* WEBSERVER_HPP */

@@ -49,18 +49,18 @@ CGICall::CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollIn
 		// Dup pipe ends to stdin/stdout
 		::dup2(_writePipe.readEnd(), STDIN_FILENO);
 		::dup2(_readPipe.writeEnd(), STDOUT_FILENO);
-		// Build envp
-		std::vector<std::string>	env = _buildEnv(serverConfig, request, serverName, serverPort, clientAddr);
-		std::vector<char*>			cenv = _transformToCharP(env);
-		// Build argv
-		std::vector<std::string>	args;
-		std::vector<char*>			cargs = _transformToCharP(args);
 		// Fetch bin/script
 		const std::string& binPath = request.getConfig()->cgiExecutable;
 		const std::string& scriptPath = request.getRealTarget();
+		// Build argv
+		std::vector<std::string>	args;
 		if (!binPath.empty())
 			args.push_back(binPath);
 		args.push_back(scriptPath);
+		std::vector<char*>			cargs = _transformToCharP(args);
+		// Build envp
+		std::vector<std::string>	env = _buildEnv(serverConfig, request, serverName, serverPort, clientAddr);
+		std::vector<char*>			cenv = _transformToCharP(env);
 		// Try execve
 		if (!binPath.empty())
 			execve(binPath.c_str(), &cargs[0], &cenv[0]);
@@ -86,49 +86,56 @@ CGICall::~CGICall()
 void	CGICall::checkTimers(std::time_t now)
 {
 	// First, check timers
-	// Timed out
 	if ((_state == READING || _state == WRITING) && now - _startTime > static_cast<std::time_t>(_serverConfig.cgiExecutionTime))
+	// Timed out
 		_cgiError(504);
-	// SIGTERM did not work
 	else if (_state == TERM && now - _startTime > static_cast<std::time_t>(_serverConfig.cgiKillTime))
+	// SIGTERM did not work
 	{
 		// Escalate to SIGKILL, reset timer
 		kill(_pid, SIGKILL);
 		_state = KILL;
 		_startTime = std::time(0);
 	}
-	// SIGKILL also did not work (extremely unlikely to ever happen)
 	else if (_state == KILL && now - _startTime > static_cast<std::time_t>(_serverConfig.cgiKillWaitTime))
+	// SIGKILL also did not work (extremely unlikely to ever happen)
 		_pendingDelete = true; // Just give up and reap self
 
 	// Then, check child exit state
-	int		status;
-	pid_t	ret = waitpid(_pid, &status, WNOHANG);
-	// waitpid error
-	if (ret < 0)
+	if (!_childExited)
 	{
-		// Abort and notify sister session if not done already
-		if (_state == READING || _state == WRITING)
-			_clientSession.notifyCGIFailure(500);
-		_pendingDelete = true;
-	}
-	// Child exited normally
-	else if (ret == _pid)
-	{
-		// Status success
-		if (status == 0)
+		int		status;
+		pid_t	ret = waitpid(_pid, &status, WNOHANG);
+		if (ret < 0)
+		// waitpid error
 		{
-			if (_state == READING || _state == WRITING)
-				_childExited = true;
-			else
-				_pendingDelete = true;
-		}
-		// Status error
-		else
-		{
+			// Abort and notify sister session if not done already
 			if (_state == READING || _state == WRITING)
 				_clientSession.notifyCGIFailure(500);
 			_pendingDelete = true;
+		}
+		else if (ret == _pid)
+		// Child exited normally
+		{
+			if (status == 0)
+			// Status success
+			{
+				if (_state == READING || _state == WRITING)
+				{
+					_childExited = true;
+					if (_doneReading)
+						_cgiSuccess();
+				}
+				else
+					_pendingDelete = true;
+			}
+			else
+			// Status error
+			{
+				if (_state == READING || _state == WRITING)
+					_clientSession.notifyCGIFailure(500);
+				_pendingDelete = true;
+			}
 		}
 	}
 }
@@ -206,7 +213,7 @@ void	CGICall::handleEvent(uint32_t events)
 	else if (events & EPOLLOUT && _state == WRITING)
 		_writeToCGI();
 	// EPOLLIN only comes in when reading
-	else if (events & EPOLLIN && _state == READING)
+	else if (events & (EPOLLIN | EPOLLHUP) && _state == READING)
 		_readFromCGI();
 }
 
@@ -214,7 +221,7 @@ std::vector<std::string>	CGICall::_buildEnv(const ServerConfig& serverConfig, co
 	const std::string& serverName, int serverPort, const std::string& clientAddr)
 {
 	// Set up default env vars
-	std::vector<std::string>	env = serverConfig.cgiBaseEnv;
+	std::vector<std::string>	env(serverConfig.cgiBaseEnv);
 
 	// Special env vars
 	env.push_back("GATEWAY_INTERFACE=CGI/1.1");
@@ -229,7 +236,7 @@ std::vector<std::string>	CGICall::_buildEnv(const ServerConfig& serverConfig, co
 
 	// Special headers
 	if (!_sendBuffer.empty())
-		env.push_back("CONTENT_LENGTH=" + _sendBuffer.size());
+		env.push_back("CONTENT_LENGTH=" + toString(_sendBuffer.size()));
 	if (request.hasHeader("content-type"))
 		env.push_back("CONTENT_TYPE=" + request.getHeader("content-type"));
 
@@ -238,7 +245,11 @@ std::vector<std::string>	CGICall::_buildEnv(const ServerConfig& serverConfig, co
 	for (std::map<std::string, std::string>::const_iterator it = headers.begin(); it != headers.end(); ++it)
 	{
 		if (it->first != "content-type" && it->first != "content-length")
-			env.push_back("HTTP_" + toUpper(it->first) + '=' + it->second);
+		{
+			std::string	name = "HTTP_" + toUpper(it->first);
+			std::replace(name.begin() + 5, name.end(), '-', '_');
+			env.push_back(name + '=' + it->second);
+		}
 	}
 
 	return env;

@@ -47,7 +47,7 @@ class ClientSocket
 	ClientSocket(const ClientSocket&);
 	ClientSocket& operator=(const ClientSocket&);
 
-	EpollInstance*			_epoll;
+	EpollInstance&			_epoll;
 	ClientSession&			_clientSession;
 	struct sockaddr_storage	_clientAddr; // Address of socket peer
 	socklen_t				_addrLen;

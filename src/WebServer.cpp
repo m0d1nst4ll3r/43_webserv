@@ -48,7 +48,8 @@ WebServer::WebServer(const std::string& configFile)
 	_ioChannels(),
 	_lsocks(),
 	_numClients(0),
-	_listening(true)
+	_listening(true),
+	_returnValue(0)
 {
 	// Setup signals
 	setupSigpipe();
@@ -136,7 +137,13 @@ bool	WebServer::isListening() const
 	return _listening;
 }
 
+unsigned char	WebServer::getReturnvalue() const
+{
+	return _returnValue;
+}
+
 void	WebServer::setStop()
 {
-	gServerRunning = true;
+	gServerRunning = false;
+	_returnValue = 127;
 }
