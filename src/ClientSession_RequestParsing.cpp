@@ -98,6 +98,8 @@ bool	ClientSession::_processRequestHeaders()
 		_recvOffset = separator + 4;
 		_request = new HTTPRequest(HTTPRequestParser::request_parser(headers));
 
+		if (_request->hasHeader("transfer-encoding") && _request->hasHeader("content-length"))
+			throw std::runtime_error("Headers cannot contains Transfer-encoding AND Coontent-length.");
 		if (_request->hasHeader("transfer-encoding"))
 		{
 			if (_request->getHeader("transfer-encoding") != "chunked")
@@ -209,6 +211,16 @@ bool	ClientSession::_processChunkSize()
 		}
 		_currentChunkSize = _currentChunkSize * 16 + digit;
 	}
+
+	std::size_t bodySize = _request->getBody().size();
+	if (_currentChunkSize + bodySize> _serverConfig.requestBodyMaxLength
+		|| _currentChunkSize + bodySize > _websiteConfig.maxBodySize)
+	{
+		_keepAlive = false;
+		_startResponse(413);
+		return false;
+	}
+
 	_recvOffset = lineEnd + 2;
 	_currentChunkRead = 0;
 	_state = _currentChunkSize == 0
@@ -228,13 +240,6 @@ bool	ClientSession::_processChunkData()
 		_request->appendBody(_recvBuffer.substr(_recvOffset, toCopy));
 		_recvOffset += toCopy;
 		_currentChunkRead += toCopy;
-	}
-	if (_request->getBody().size() > _serverConfig.requestBodyMaxLength
-		|| _request->getBody().size() > _websiteConfig.maxBodySize)
-	{
-		_keepAlive = false;
-		_startResponse(413);
-		return false;
 	}
 	if (_currentChunkRead < _currentChunkSize)
 		return false;

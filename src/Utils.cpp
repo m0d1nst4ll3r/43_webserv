@@ -1,4 +1,5 @@
 #include "Utils.hpp"
+#include "ServerConfig.hpp"
 #include <string>
 #include <stdexcept>
 #include <cerrno>
@@ -31,13 +32,16 @@ void checkDuplicate(std::set<std::string>& directives, const std::string& name)
 		throw std::runtime_error("Error: duplicate " + name + " directive.");
 }
 
-void validate_server_config(const Config& config)
+void validate_server_config(Config& config, const ServerConfig& serverConfig)
 {
 	if (config.listens.empty())
 		throw std::runtime_error("Error: missing listen directive.");
 
 	if (config.root.empty())
 		throw std::runtime_error("Error: missing root directive.");
+	
+	if (config.maxBodySize == 0)
+		config.maxBodySize = serverConfig.requestBodyDfltLength;
 }
 
 void validate_location_config(const LocationConfig& location)

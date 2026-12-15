@@ -157,6 +157,14 @@ void	ClientSession::_postFileAlreadyExist(const std::string& filePath, const std
 // Upon success or failure, starts a response
 void	ClientSession::_processPOST()
 {
+	const LocationConfig*	config = _request->getConfig();
+
+	// Check if upload is enabled for this location
+	if (!config || !config->uploadEnabled)
+	{
+		_startResponse(403);
+		return ;
+	}
 	
 	FileStatus	ret = _testFilePost(_request->getRealTarget());
 
@@ -171,16 +179,9 @@ void	ClientSession::_processPOST()
 		_startResponse(404);
 	else
 	{
-		const LocationConfig*	config = _request->getConfig();
 		std::string				filePath = _request->getRealTarget();
 		std::string				body = _request->getBody();
 		std::string				target = _request->getTarget();
-		// Check if upload is enabled for this location
-		if (!config->uploadEnabled)
-		{
-			_startResponse(403);
-			return ;
-		}
 
 		int	fd;
 		
@@ -254,7 +255,7 @@ void	ClientSession::_processDELETE()
 	const LocationConfig*	config = _request->getConfig();
 
 	// Check if delete is enabled for this location
-	if (!config->deleteEnabled)
+	if (!config || !config->deleteEnabled)
 	{
 		_startResponse(403);
 		return ;

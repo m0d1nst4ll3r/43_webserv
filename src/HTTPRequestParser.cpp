@@ -150,18 +150,25 @@ bool	HTTPRequestParser::_checkToken(std::string& token)
 
 void	HTTPRequestParser::_requestline_parser(const std::string& line)
 {
-	std::istringstream stream(line);
-
 	std::string	method;
 	std::string	path;
 	std::string	protocol;
-	std::string	extra;
 
-	if (!(stream >> method >> path >> protocol))
+	std::size_t firstSpace = line.find(' ');
+	std::size_t secondSpace = line.find(' ', firstSpace == std::string::npos ? 0 : firstSpace + 1);
+
+	if (firstSpace == std::string::npos
+		|| secondSpace == std::string::npos
+		|| line.find(' ', secondSpace + 1) != std::string::npos
+		|| line.find('\t') != std::string::npos
+		|| firstSpace == 0
+		|| secondSpace == firstSpace + 1
+		|| secondSpace + 1 == line.size())
 		throw std::runtime_error("Error: invalid request-line.");
 
-	if (stream >> extra)
-		throw std::runtime_error("Error: too many arguments in request-line.");
+	method = line.substr(0, firstSpace);
+	path = line.substr(firstSpace + 1, secondSpace - firstSpace - 1);
+	protocol = line.substr(secondSpace + 1);
 
 	for (std::size_t i = 0; i < method.size(); ++i)
 	{

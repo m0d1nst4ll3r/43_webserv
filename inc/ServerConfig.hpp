@@ -19,7 +19,7 @@ struct ServerConfig
 	unsigned long	cgiRecurseLimit;		// How many CGI scripts can chain before 500 response
 	unsigned long	maxConnections;			// How many concurrent connections max
 	unsigned long	maxConnectionsPerIP;	// -
-	unsigned long	maxWebsites;			// How many websites max
+	unsigned long	maxListens;				// How many websites max
 	unsigned long	requestLineMaxLength;	// Max length for request line (first line)
 	unsigned long	headerLineMaxLength;	// Max length for a single header line
 	unsigned long	requestHeaderMaxLength;	// Max length for request headers section
@@ -49,7 +49,7 @@ struct ServerConfig
 		cgiRecurseLimit(10),
 		maxConnections(256),
 		maxConnectionsPerIP(20),
-		maxWebsites(32),
+		maxListens(32),
 		requestLineMaxLength(8000),
 		headerLineMaxLength(8000),
 		requestHeaderMaxLength(32000),

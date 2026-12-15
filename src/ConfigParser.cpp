@@ -64,7 +64,7 @@ void push_error_page(Config& config, const std::string& line)
 	std::istringstream codeStream(codeStr);
 	int code;
 
-	if (!(codeStream >> code) || code < 100 || code > 599)
+	if (!(codeStream >> code) || code < 400 || code > 599)
 		throw std::runtime_error("Error: invalid HTTP status code.");
 
 	if (config.errorPages.find(code) != config.errorPages.end())
@@ -245,6 +245,7 @@ std::vector<Config> ConfigParser::parse(const std::string& filename, const Serve
 	bool server = false;
 	bool location = false;
 	std::string	line;
+	unsigned long	listenCount = 0;
 	
 	Config config;
 	LocationConfig location_config;
@@ -309,7 +310,7 @@ std::vector<Config> ConfigParser::parse(const std::string& filename, const Serve
 				continue;
 			}
 
-			validate_server_config(config);
+			validate_server_config(config, serverConfig);
 			configs.push_back(config);
 			server = false;
 			continue;
@@ -368,7 +369,11 @@ std::vector<Config> ConfigParser::parse(const std::string& filename, const Serve
 		else
 		{
 			if (isDirective(clean_line, "listen"))
+			{
+				if (++listenCount > serverConfig.maxListens)
+					throw std::runtime_error("Error: too many listens.");
 				push_listen(config, clean_line);
+			}
 			else if (isDirective(clean_line, "server_name"))
 			{
 				checkDuplicate(serverDirectives, "server_name");

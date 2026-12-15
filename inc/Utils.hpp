@@ -7,11 +7,13 @@
 #include <set>
 #include <netinet/in.h>
 
+struct ServerConfig;
+
 template<typename T>std::string	toString(const T& var) {std::stringstream ss; ss << var; return ss.str();}
 
 void	validate_semicolon(const std::string& line, const std::string& name);
 void	checkDuplicate(std::set<std::string>& directives, const std::string& name);
-void	validate_server_config(const Config& config);
+void	validate_server_config(Config& config, const ServerConfig& serverConfig);
 void	validate_location_config(const LocationConfig& location);
 
 void			fdAddFlags(int fd, int flags);
