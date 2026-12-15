@@ -78,6 +78,7 @@ WebServer::~WebServer()
 
 void	WebServer::run()
 {
+	std::cout << Color::CYAN << "Server is online\n" << Color::RESET;
 	while (gServerRunning)
 	{
 		// 1. Wait

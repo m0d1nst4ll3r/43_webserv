@@ -1,29 +1,22 @@
+## General
+
+- Added `DOC.md` documentation file
+- Removed empty line in `Makefile`
+- Implemented default config file in `main.cpp` (subject asks for this)
+- Added example static website files and config to test server
+
+## WebServ
+
+- Added "Server is online" print, because it felt bad not to know what was happening
+
 ## ClientSession
 
-### CGI
+- Fixed a bad bad segfault in `_startResponse`
 
-- Added try/catch around `CGICall` construction.
+It is possible to get here without a request, e.g because of a request parsing error.
 
-Previously, if construction threw, the catch would not produce a `500` response (it would produce `400` which itself is a request parsing exception logic error, but if not for that, it would just close the session which is even worse).
+- Restored `_completeRequest` function
 
-Additionally, if `addNewCGI` threw, the object would not be properly notified that its operations were now useless. It would still time out properly, but if the ClientSession went away for any reason, there would be a segfault.
+Misread the switch logic. `_compactRecvBuffer` wasn't getting called at all. Restored its call.
 
-There remains a logic bug that if epoll `add` throws inside `CGICall` construction, the child can be left hanging while we lose the pid.
-
-- Added CGICall handling in destructor
-
-Not strictly useful if I read the logic correctly, but always a good fallback.
-
-Additionally set the cgi pointer to `0` on `EPOLLERR` (and whenever emergency stop is called) to guard against possible segfault.
-
-### Epoll
-
-- Added `EPOLLHUP` to `EPOLLERR` error handling. This was an oversight.
-
-## CGICall
-
-- Added state guards to `EPOLLIN` and `EPOLLOUT` handling
-
-The logic could have been that it is impossible to get into these clauses without being in the right state, but this logic is thrown out the window when you consider that an earlier event handling from `ClientSession` can set state to `TERM` while an `EPOLLIN` or `EPOLLOUT` is waiting to be handled. This happens even though we closed the pipe ends, because epoll `wait` has already produced its list of events.
-
-Have to always remember that `handleEvent` is random order.
+- Added temporary print and ugly `iostream` include to see what requests we are processing

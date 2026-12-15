@@ -24,7 +24,6 @@ CFILES		= main.cpp \
 			  Utils.cpp \
 			  WebServer.cpp
 
-			  
 SRCDIR		= src
 SRC			= $(addprefix $(SRCDIR)/, $(CFILES))
 

@@ -131,7 +131,7 @@ bool	ClientSession::_processRequestHeaders()
 			}
 			_expectedBodyLength = length;
 			if (length == 0)
-				_processRequest();
+				_completeRequest();
 			else
 			{
 				_lastActivity = std::time(0);
@@ -139,7 +139,7 @@ bool	ClientSession::_processRequestHeaders()
 			}
 		}
 		else
-			_processRequest();
+			_completeRequest();
 	}
 	catch (const std::exception&)
 	{
@@ -163,7 +163,7 @@ bool	ClientSession::_processRequestBody()
 	}
 	if (_request->getBody().size() < _expectedBodyLength)
 		return false;
-	_processRequest();
+	_completeRequest();
 	return true;
 }
 
@@ -271,13 +271,18 @@ bool	ClientSession::_processChunkTrailers()
 	if (lineEnd == _recvOffset)
 	{
 		_recvOffset += 2;
-		_processRequest();
+		_completeRequest();
 		return true;
 	}
 	_recvOffset = lineEnd + 2;
 	return true;
 }
 
+void	ClientSession::_completeRequest()
+{
+	_compactRecvBuffer();
+	_processRequest();
+}
 
 // Erasing consumed data + initializing offset at 0.
 void	ClientSession::_compactRecvBuffer()

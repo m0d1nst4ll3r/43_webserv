@@ -62,7 +62,12 @@ void	ClientSession::_internalRedirect(const std::string& path)
 		return;
 	}
 	// Change request target
-	_request->redirect(_request->getRealTarget() + '/' + path);
+	std::string oldPath(_request->getTarget());
+	std::string	newPath(oldPath);
+	if (oldPath[oldPath.size() - 1] != '/')
+		newPath.push_back('/');
+	newPath.append(path);
+	_request->redirect(newPath);
 	// Go another round
 	_processRequest();
 }
@@ -278,6 +283,9 @@ void	ClientSession::_processDELETE()
 
 }
 
+#include <iostream>
+#include <Color.hpp>
+
 void	ClientSession::_processRequest()
 {
 	// Resolve location config based on target path
@@ -287,6 +295,9 @@ void	ClientSession::_processRequest()
 	// Get allowed methods vector from config/server defaults
 	std::vector<std::string>	allowedMethods(config ? config->allowedMethods : _serverConfig.defaultMethods);
 	std::string					method = _request->getMethod();
+
+	if (_request)
+		std::cout << "Processing request " << Color::YELLOW << _request->getTarget() << Color::RESET << " --> " << Color::PURPLE << _request->getRealTarget() << Color::RESET <<  "\n";
 
 	// Check if protocol version is handled by server
 	if (std::find(_serverConfig.serverProtocols.begin(), _serverConfig.serverProtocols.end(), _request->getProtocol()) == _serverConfig.serverProtocols.end())

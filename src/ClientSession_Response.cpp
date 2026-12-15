@@ -107,6 +107,7 @@ void	ClientSession::_startResponse(int code, const std::string& target, std::str
 {
 	std::map<std::string, std::string>	headers;
 	std::string							file;
+	std::string							protocol = _request ? _request->getProtocol() : "HTTP/1.1";
 
 	// Error specific operations 4XX 5XX
 	if (code / 100 == 4 || code / 100 == 5)
@@ -138,7 +139,7 @@ void	ClientSession::_startResponse(int code, const std::string& target, std::str
 	if (code == 200 && body.size())
 		file = target;
 
-	_sendBuffer = _produceResponse(_request->getProtocol(), code, file, headers, body);
+	_sendBuffer = _produceResponse(protocol, code, file, headers, body);
 	_socket.setSend();
 	_state = SENDING_RESPONSE;
 	_lastActivity = std::time(0);

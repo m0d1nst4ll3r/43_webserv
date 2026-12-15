@@ -108,6 +108,7 @@ class ClientSession : public IOChannel
 	bool	_processChunkTrailers();
 	void	_compactRecvBuffer();
 	bool	_check_size_recv(std::size_t separator);
+	void	_completeRequest();
 
 	// Request processing
 	void			_processCGI();
