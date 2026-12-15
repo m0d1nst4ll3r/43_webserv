@@ -138,6 +138,8 @@ struct ServerConfig
 		contentTypes["jpeg"] = "image/jpeg";
 		contentTypes["gif"] = "image/gif";
 		contentTypes["pdf"] = "application/pdf";
+		contentTypes["ico"] = "image/vnd.microsoft.icon";
+		contentTypes["woff2"] = "font/woff2";
 		cgiBaseEnv.push_back("PATH=/usr/local/bin:/usr/bin:/bin");
 		cgiBaseEnv.push_back("LANG=C.UTF-8");
 	}

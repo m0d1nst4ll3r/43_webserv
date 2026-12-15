@@ -100,6 +100,8 @@ std::string		ClientSession::_produceDefaultErrorPage(int code)
 	return errorPage;
 }
 
+#include "Color.hpp"
+
 // Swaps state, registers EPOLLOUT, adds headers
 // A target value can be provided (for POST, redirect response)
 // Body can be provided (for GET response)
@@ -108,6 +110,11 @@ void	ClientSession::_startResponse(int code, const std::string& target, std::str
 	std::map<std::string, std::string>	headers;
 	std::string							file;
 	std::string							protocol = _request ? _request->getProtocol() : "HTTP/1.1";
+
+	if (_request)
+		std::cout << "Sending response   " << Color::CYAN <<  _request->getTarget() << Color::RESET << "\n";
+	else
+		std::cout << "Sending response   " << Color::RED << code << Color::RESET << "\n";
 
 	// Error specific operations 4XX 5XX
 	if (code / 100 == 4 || code / 100 == 5)

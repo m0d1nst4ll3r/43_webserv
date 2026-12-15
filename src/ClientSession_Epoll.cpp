@@ -40,8 +40,13 @@ void	ClientSession::_handleEpollin()
 	}
 }
 
+#include <iostream>
+#include <Color.hpp>
+
 void	ClientSession::_cleanupAfterResponse()
 {
+	if (_request)
+		std::cout << "Finished sending   " << Color::GREEN << _request->getTarget() << Color::RESET << "\n";
 	_recurseLevel = 0;
 	_lastActivity = std::time(0);
 	_state = WAITING;
@@ -74,10 +79,13 @@ void	ClientSession::_handleEpollout()
 	{
 		_sendOffset += _socket.send(_sendBuffer.c_str() + _sendOffset, _sendBuffer.size() - _sendOffset);
 
-		if (_sendOffset == _sendBuffer.size() && _keepAlive)
-			_cleanupAfterResponse();
-		else
-			_pendingDelete = true;
+		if (_sendOffset == _sendBuffer.size())
+		{
+			if (_keepAlive)
+				_cleanupAfterResponse();
+			else
+				_pendingDelete = true;
+		}
 	}
 	catch (const std::exception& e)
 	{

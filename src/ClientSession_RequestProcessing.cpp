@@ -296,8 +296,7 @@ void	ClientSession::_processRequest()
 	std::vector<std::string>	allowedMethods(config ? config->allowedMethods : _serverConfig.defaultMethods);
 	std::string					method = _request->getMethod();
 
-	if (_request)
-		std::cout << "Processing request " << Color::YELLOW << _request->getTarget() << Color::RESET << " --> " << Color::PURPLE << _request->getRealTarget() << Color::RESET <<  "\n";
+	std::cout << "Processing request " << Color::YELLOW << _request->getTarget() << Color::RESET << " --> " << Color::PURPLE << _request->getRealTarget() << Color::RESET <<  "\n";
 
 	// Check if protocol version is handled by server
 	if (std::find(_serverConfig.serverProtocols.begin(), _serverConfig.serverProtocols.end(), _request->getProtocol()) == _serverConfig.serverProtocols.end())
