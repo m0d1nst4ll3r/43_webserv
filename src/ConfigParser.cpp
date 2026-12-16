@@ -321,7 +321,12 @@ std::vector<Config> ConfigParser::parse(const std::string& filename, const Serve
 			if (isDirective(clean_line, "allowed_methods"))
 			{
 				checkDuplicate(locationDirectives, "allowed_methods");
-				push_allowed_methods(location_config, clean_line, serverConfig);
+				push_allowed_methods(location_config.allowedMethods, clean_line, serverConfig);
+			}
+			else if (isDirective(clean_line, "cgi_methods"))
+			{
+				checkDuplicate(locationDirectives, "cgi_methods");
+				push_allowed_methods(location_config.cgiMethods, clean_line, serverConfig);
 			}
 			else if (isDirective(clean_line, "autoindex"))
 			{

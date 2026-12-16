@@ -18,7 +18,7 @@ class ConfigParser
 		ConfigParser();
 
 		static void push_location_path(LocationConfig& location, const std::string& line);
-		static void push_allowed_methods(LocationConfig& location, const std::string& line, const ServerConfig& serverConfig);
+		static void push_allowed_methods(std::vector<std::string>& allowed_methods, const std::string& line, const ServerConfig& serverConfig);
 		static void push_bool(bool& location, const std::string& line, const std::string& name);
 		static void push_redirect(LocationConfig& location, const std::string& line);
 

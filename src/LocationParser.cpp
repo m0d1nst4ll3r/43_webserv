@@ -66,10 +66,10 @@ void ConfigParser::push_location_path(LocationConfig& location, const std::strin
 	location.path = path;
 }
 
-void ConfigParser::push_allowed_methods(LocationConfig& location, const std::string& line, const ServerConfig& serverConfig)
+void ConfigParser::push_allowed_methods(std::vector<std::string>& allowed_methods, const std::string& line, const ServerConfig& serverConfig)
 {	
-	if (!location.allowedMethods.empty())
-	throw std::runtime_error("Error: duplicate allowed_methods directive.");
+	if (!allowed_methods.empty())
+	throw std::runtime_error("Error: duplicate allowed_methods or cgi_methods directive.");
 	
 	std::istringstream stream(line);
 
@@ -81,8 +81,8 @@ void ConfigParser::push_allowed_methods(LocationConfig& location, const std::str
 	if (!(stream >> directive))
 		throw std::runtime_error("Error: invalid location allowed methods directive.");
 
-	if (directive != "allowed_methods")
-		throw std::runtime_error("Error: invalid location allowed methods directive.");
+	if (directive != "allowed_methods" && directive != "cgi_methods")
+		throw std::runtime_error("Error: invalid location allowed_methods or cgi_methods directive.");
 
 	while (stream >> allowed)
 	{
@@ -107,10 +107,10 @@ void ConfigParser::push_allowed_methods(LocationConfig& location, const std::str
 	if (!endFound)
 		throw std::runtime_error("Error: missing final semicolon.");
 
-	if (methods.size() > 3)
+	if (methods.size() > serverConfig.serverMethods.size())
 		throw std::runtime_error("Error: too many arguments in location allowed methods.");
 
-	location.allowedMethods = methods;
+	allowed_methods = methods;
 }
 
 void ConfigParser::push_bool(bool& location, const std::string& line, const std::string& name)
