@@ -179,8 +179,8 @@ std::string	HTTPRequest::resolveRealTarget(const Config& config)
 // Identify if the request targets a CGI resource
 bool	HTTPRequest::isCGI() const
 {
-	size_t	dotPos = _target.find_last_of('.');
-	return dotPos != std::string::npos && _config && _config->cgiExtension == _target.substr(dotPos);
+	size_t	dotPos = _realTarget.find_last_of('.');
+	return dotPos != std::string::npos && _config && _config->cgiExtension == _realTarget.substr(dotPos);
 }
 
 bool	HTTPRequest::isAutoIndex() const
