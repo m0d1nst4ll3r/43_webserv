@@ -12,6 +12,7 @@ LocationConfig::~LocationConfig()
 LocationConfig::LocationConfig(const LocationConfig& toCopy)
 : path(toCopy.path),
 	allowedMethods(toCopy.allowedMethods),
+	cgiMethods(toCopy.cgiMethods),
 	redirectCode(toCopy.redirectCode),
 	redirect(toCopy.redirect),
 	root(toCopy.root),
@@ -30,6 +31,7 @@ LocationConfig& LocationConfig::operator=(const LocationConfig& op)
 	{
 		path = op.path;
 		allowedMethods = op.allowedMethods;
+		cgiMethods = op.cgiMethods;
 		redirectCode = op.redirectCode;
 		redirect = op.redirect;
 		root = op.root;

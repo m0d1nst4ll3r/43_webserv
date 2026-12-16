@@ -419,7 +419,8 @@ void	ClientSession::_startResponseCGI(const std::vector<std::pair<std::string, s
 	_sendBuffer.append("\r\n");
 
 	// ================= Body =================
-	_sendBuffer.append(body);
+	if (_originMethod != "HEAD")
+		_sendBuffer.append(body);
 
 	_socket.setSend();
 	_state = SENDING_RESPONSE;

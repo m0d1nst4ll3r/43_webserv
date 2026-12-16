@@ -40,13 +40,8 @@ void	ClientSession::_handleEpollin()
 	}
 }
 
-#include <iostream>
-#include <Color.hpp>
-
 void	ClientSession::_cleanupAfterResponse()
 {
-	if (_request)
-		std::cout << "Finished sending   " << Color::GREEN << _request->getTarget() << Color::RESET << "\n";
 	_recurseLevel = 0;
 	_lastActivity = std::time(0);
 	_state = WAITING;

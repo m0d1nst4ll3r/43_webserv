@@ -17,6 +17,7 @@ ClientSession::ClientSession(const ServerConfig& serverConfig, const Config& web
 	_parentSocket(lsock),
 	_cgiCall(0),
 	_request(0),
+	_originMethod(),
 	_recvBuffer(),
 	_sendBuffer(),
 	_sendOffset(0),

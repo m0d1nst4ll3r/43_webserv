@@ -15,6 +15,7 @@ class LocationConfig
 
 		std::string path;
 		std::vector<std::string> allowedMethods;
+		std::vector<std::string> cgiMethods;
 
 		int redirectCode;
 		std::string redirect;

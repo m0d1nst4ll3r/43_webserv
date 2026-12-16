@@ -154,6 +154,7 @@ class ClientSession : public IOChannel
 	const ListenSocket&	_parentSocket;
 	CGICall*			_cgiCall;
 	HTTPRequest*		_request;
+	std::string			_originMethod;
 	std::string			_recvBuffer;
 	std::string			_sendBuffer;
 	size_t				_sendOffset;

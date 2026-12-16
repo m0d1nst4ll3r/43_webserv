@@ -64,6 +64,7 @@ struct ServerConfig
 		serverProtocols.push_back("HTTP/1.1");
 		serverProtocols.push_back("HTTP/1.0");
 		serverMethods.push_back("GET");
+		serverMethods.push_back("HEAD");
 		serverMethods.push_back("POST");
 		serverMethods.push_back("DELETE");
 		defaultMethods.push_back("GET");

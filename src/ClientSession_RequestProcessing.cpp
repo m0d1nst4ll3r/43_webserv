@@ -283,9 +283,6 @@ void	ClientSession::_processDELETE()
 
 }
 
-#include <iostream>
-#include <Color.hpp>
-
 void	ClientSession::_processRequest()
 {
 	// Resolve location config based on target path
@@ -295,8 +292,9 @@ void	ClientSession::_processRequest()
 	// Get allowed methods vector from config/server defaults
 	std::vector<std::string>	allowedMethods(config ? config->allowedMethods : _serverConfig.defaultMethods);
 	std::string					method = _request->getMethod();
-
-	std::cout << "Processing request " << Color::YELLOW << _request->getTarget() << Color::RESET << " --> " << Color::PURPLE << _request->getRealTarget() << Color::RESET <<  "\n";
+	// Write origin method if not recursed yet
+	if (!_recurseLevel)
+		_originMethod = _request->getMethod();
 
 	// Check if protocol version is handled by server
 	if (std::find(_serverConfig.serverProtocols.begin(), _serverConfig.serverProtocols.end(), _request->getProtocol()) == _serverConfig.serverProtocols.end())
@@ -325,9 +323,9 @@ void	ClientSession::_processRequest()
 	else
 	{
 		// Differentiate between static and dynamic resource
-		if (_request->isCGI())
+		if (config && std::find(config->cgiMethods.begin(), config->cgiMethods.end(), method) != config->cgiMethods.end() && _request->isCGI())
 			_processCGI(); // Call CGI handler function
-		else if (method == "GET")
+		else if (method == "GET" || method == "HEAD")
 			_processGET(); // Call static GET function
 		else if (method == "POST")
 			_processPOST(); // Call static POST function
