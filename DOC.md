@@ -6,7 +6,7 @@ Webserv is a very basic linux web server that can serve static websites and exec
 
 It does not implement any rate limiting or virtual hosting. Two different websites cannot listen to the same interface/port combination.
 
-It handles the `GET`, `POST` and `DELETE` methods, as well as `HTTP/1.0` and `HTTP/1.1`. It handles keep-alive connections.
+It handles the `GET`, `HEAD`, `POST` and `DELETE` methods, as well as `HTTP/1.0` and `HTTP/1.1`. It handles keep-alive connections.
 
 The server is configured with a file. Run it with:
 
@@ -146,11 +146,21 @@ This works like an `alias`, meaning that location `/img` with root `./www/files`
 
 `allowed_methods <method>`
 
-`<method>`: space separated list of `GET`, `POST`, `DELETE` - can be empty to disallow any method.
+`<method>`: space separated list of `GET`, `HEAD`, `POST`, `DELETE` - can be empty to disallow any method.
 
 Defines which methods are accepted or rejected for this location.
 
 If absent, defaults to only accepting `GET`.
+
+#### `cgi_methods`: CGI method restrictions
+
+`cgi_methods <method>`
+
+`<method>`: space separated list of `GET`, `HEAD`, `POST`, `DELETE` - can be empty to disallow any method.
+
+Defines which methods lead to CGI execution. If a method is allowed by `allowed_methods` but not by `cgi_methods`, it will lead to a static resource.
+
+CGI methods have to also be allowed, or they will not be considered.
 
 #### `upload_enabled`: File upload authorization
 
