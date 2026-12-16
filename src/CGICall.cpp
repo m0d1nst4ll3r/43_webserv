@@ -35,11 +35,11 @@ CGICall::CGICall(WebServer& webServer, const ServerConfig& serverConfig, EpollIn
 	_clientSession(clientSession)
 {
 	// Pipes have been created in initializer list, set their flags
-	fdAddFlags(_writePipe.writeEnd(), O_NONBLOCK | O_CLOEXEC);
-	fdAddFlags(_readPipe.readEnd(), O_NONBLOCK | O_CLOEXEC);
+	fdAddFlags(_writePipe.writeEnd(), O_NONBLOCK, FD_CLOEXEC);
+	fdAddFlags(_readPipe.readEnd(), O_NONBLOCK, FD_CLOEXEC);
 	// Child assumes its pipe ends are blocking
-	fdAddFlags(_writePipe.readEnd(), O_CLOEXEC);
-	fdAddFlags(_readPipe.writeEnd(), O_CLOEXEC);
+	fdAddFlags(_writePipe.readEnd(), O_CLOEXEC, 0);
+	fdAddFlags(_readPipe.writeEnd(), O_CLOEXEC, 0);
 	// Fork
 	_pid = ::fork();
 	if (_pid == -1)

@@ -112,13 +112,24 @@ int	writeFile(int fd, const std::string& body)
 	return (0);
 }
 
-void	fdAddFlags(int fd, int flags)
+void	fdAddFlags(int fd, int statusFlags, int descriptorFlags)
 {
-	int oldFlags = ::fcntl(fd, F_GETFL);
-	if (oldFlags < 0)
-		throw std::runtime_error("fcntl getfl failed: " + std::string(std::strerror(errno)));
-	if (::fcntl(fd, F_SETFL, oldFlags | flags) < 0)
-		throw std::runtime_error("fcntl setfl failed: " + std::string(std::strerror(errno)));
+	if (statusFlags)
+	{
+		int oldFlags = ::fcntl(fd, F_GETFL);
+		if (oldFlags < 0)
+			throw std::runtime_error("fcntl getfl failed: " + std::string(std::strerror(errno)));
+		if (::fcntl(fd, F_SETFL, oldFlags | statusFlags) < 0)
+			throw std::runtime_error("fcntl setfl failed: " + std::string(std::strerror(errno)));
+	}
+	if (descriptorFlags)
+	{
+		int oldFlags = ::fcntl(fd, F_GETFD);
+		if (oldFlags < 0)
+			throw std::runtime_error("fcntl getfd failed: " + std::string(std::strerror(errno)));
+		if (::fcntl(fd, F_SETFD, oldFlags | descriptorFlags) < 0)
+			throw std::runtime_error("fcntl setfd failed: " + std::string(std::strerror(errno)));
+	}
 }
 
 // c assumed to be between 0 and 15

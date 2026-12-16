@@ -24,7 +24,7 @@ ClientSocket::ClientSocket(EpollInstance& epoll, ClientSession& clientSession, L
 	_sockfd(lsock.accept(reinterpret_cast<sockaddr*>(&_clientAddr), &_addrLen))
 {
 	// Set socket to O_NONBLOCK O_CLOEXEC
-	fdAddFlags(_sockfd.fd, O_NONBLOCK | O_CLOEXEC);
+	fdAddFlags(_sockfd.fd, O_NONBLOCK, FD_CLOEXEC);
 	// Add socket to epoll (can throw)
 	_epoll.add(_sockfd.fd, &_clientSession, EPOLLIN);
 }

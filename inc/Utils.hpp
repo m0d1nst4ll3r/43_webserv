@@ -16,7 +16,7 @@ void	checkDuplicate(std::set<std::string>& directives, const std::string& name);
 void	validate_server_config(Config& config, const ServerConfig& serverConfig);
 void	validate_location_config(const LocationConfig& location);
 
-void			fdAddFlags(int fd, int flags);
+void			fdAddFlags(int fd, int statusFlags, int descriptorFlags);
 std::string		toUpper(const std::string& str);
 std::string		toTitleCase(const std::string& str);
 char			toHexDigit(unsigned char c);
